@@ -9,25 +9,31 @@
   <script src="./appearance.js"></script>
   <link rel="stylesheet" href="./site.css">
   <script type="module">
-    import('./account.js').catch(() => {
+    import('./account.js?v=social-1').catch(() => {
       document.getElementById('auth-loading').textContent = 'Ο λογαριασμός δεν είναι διαθέσιμος. Ανανέωσε τη σελίδα.';
     });
   </script>
   <link rel="icon" type="image/svg+xml" href="./linux-studio-logo.svg?v=ls-angular-1">
   <script src="/studio.js" defer></script>
-  <link rel="stylesheet" href="/identity.css?v=2">
+  <link rel="stylesheet" href="/identity.css?v=account-1">
 </head>
 <body>
-  <header class="site-header"><div class="wrap site-header-inner"><a class="site-brand" href="/" aria-label="Linux Studio, αρχική"><img src="/linux-studio-logo.svg?v=ls-angular-1" alt="" width="38" height="38">Linux Studio</a><button class="site-menu" type="button" aria-expanded="false" aria-controls="site-navigation">Μενού</button><nav id="site-navigation" class="site-nav" aria-label="Κύρια πλοήγηση"><a href="/">Αρχική</a><a href="/features">Δυνατότητες</a><a href="/distributions">Διανομές</a><a href="/app">Δοκιμή</a><a href="/guide">Οδηγός</a><a href="/download">Λήψεις</a><a href="/support">Υποστήριξη</a></nav><details class="site-appearance"><summary>Εμφάνιση</summary><div><label>Θέμα<select id="site-theme"><option value="dark">Σκούρο</option><option value="light">Φωτεινό</option><option value="system">Του συστήματος</option></select></label><label>Χρώμα<select id="site-accent"><option value="green">Πράσινο</option><option value="blue">Μπλε</option><option value="copper">Χάλκινο</option></select></label></div></details></div></header>
+  <header class="site-header"><div class="wrap site-header-inner"><a class="site-brand" href="/" aria-label="Linux Studio, αρχική"><img src="/linux-studio-logo.svg?v=ls-angular-1" alt="" width="38" height="38">Linux Studio</a><button class="site-menu" type="button" aria-expanded="false" aria-controls="site-navigation">Μενού</button><nav id="site-navigation" class="site-nav" aria-label="Κύρια πλοήγηση"><a href="/">Αρχική</a><a href="/features">Δυνατότητες</a><a href="/distributions">Διανομές</a><a href="/app">Δοκιμή</a><a href="/guide">Οδηγός</a><a href="/download">Λήψεις</a><a href="/support">Υποστήριξη</a><a class="account-link" href="/account" aria-current="page">Ο λογαριασμός μου</a></nav><details class="site-appearance"><summary>Εμφάνιση</summary><div><label>Θέμα<select id="site-theme"><option value="dark">Σκούρο</option><option value="light">Φωτεινό</option><option value="system">Του συστήματος</option></select></label><label>Χρώμα<select id="site-accent"><option value="green">Πράσινο</option><option value="blue">Μπλε</option><option value="copper">Χάλκινο</option></select></label></div></details></div></header>
   <main>
     <section class="frame account-layout end-panel">
-      <div class="account-intro"><h1>Ο λογαριασμός σου.</h1><p>Μπορείς να χρησιμοποιήσεις το ίδιο email και τον ίδιο κωδικό με το WinCraft. Η αλλαγή ονόματος εμφανίζεται και στα δύο sites.</p><a href="./download.html">Πήγαινε στις λήψεις →</a></div>
+      <div class="account-intro"><h1>Ο λογαριασμός σου.</h1><p>Συνδέσου με Google, Microsoft (Hotmail/Outlook), Facebook ή email και κωδικό. Μπορείς να χρησιμοποιήσεις και τον υπάρχοντα λογαριασμό σου στο WinCraft.</p><a href="./download.html">Πήγαινε στις λήψεις →</a></div>
       <div class="account-card">
         <p id="auth-loading" role="status">Φόρτωση λογαριασμού…</p>
         <noscript><p>Ενεργοποίησε τη JavaScript για να συνδεθείς.</p></noscript>
         <p class="account-notice" id="auth-notice" role="status" hidden></p>
         <section id="auth-panel" hidden>
           <h2 id="auth-title">Σύνδεση</h2>
+          <div class="social-signin" id="social-signin" aria-label="Σύνδεση με λογαριασμό">
+            <button type="button" data-provider="google"><img src="/auth-google.svg" alt="" width="20" height="20">Συνέχεια με Google</button>
+            <button type="button" data-provider="microsoft"><img src="/auth-microsoft.svg" alt="" width="20" height="20">Microsoft / Hotmail</button>
+            <button type="button" data-provider="facebook"><img src="/auth-facebook.svg" alt="" width="20" height="20">Συνέχεια με Facebook</button>
+          </div>
+          <p class="auth-divider" id="auth-divider">ή με email και κωδικό</p>
           <form id="auth-form" method="post">
             <label>Email<input id="email" type="email" autocomplete="email" required></label>
             <label id="password-field">Κωδικός<input id="password" type="password" autocomplete="current-password" required></label>

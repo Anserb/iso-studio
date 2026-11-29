@@ -3,6 +3,7 @@ import {
   browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword,
   getAuth, onAuthStateChanged, reload, sendEmailVerification, sendPasswordResetEmail,
   setPersistence, signInWithEmailAndPassword, signOut, updateProfile,
+  GoogleAuthProvider, FacebookAuthProvider, OAuthProvider, signInWithPopup,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
 import { firebaseConfig } from './firebase-config.js';
 
@@ -18,6 +19,12 @@ const errors = {
   'auth/invalid-email': 'Έλεγξε τη διεύθυνση email.',
   'auth/network-request-failed': 'Η σύνδεση διακόπηκε. Δοκίμασε ξανά.',
   'auth/too-many-requests': 'Περίμενε λίγο πριν δοκιμάσεις ξανά.',
+  'auth/popup-closed-by-user': 'Η σύνδεση ακυρώθηκε. Μπορείς να δοκιμάσεις ξανά.',
+  'auth/cancelled-popup-request': 'Υπάρχει ήδη ανοιχτό παράθυρο σύνδεσης.',
+  'auth/popup-blocked': 'Ο browser μπλόκαρε το παράθυρο. Επίτρεψε τα αναδυόμενα παράθυρα για αυτό το site και δοκίμασε ξανά.',
+  'auth/account-exists-with-different-credential': 'Υπάρχει λογαριασμός με αυτό το email. Συνδέσου με τον αρχικό τρόπο που χρησιμοποίησες.',
+  'auth/operation-not-allowed': 'Αυτός ο τρόπος σύνδεσης δεν είναι διαθέσιμος αυτή τη στιγμή. Χρησιμοποίησε κάποια άλλη επιλογή.',
+  'auth/unauthorized-domain': 'Η σύνδεση δεν έχει ενεργοποιηθεί για αυτή τη διεύθυνση του site.',
   'auth/weak-password': 'Διάλεξε έναν πιο ισχυρό κωδικό.',
 };
 let mode = 'signin';
@@ -33,6 +40,8 @@ function setMode(nextMode) {
   const signup = mode === 'signup';
   const reset = mode === 'reset';
   field('auth-title').textContent = titles[mode];
+  field('social-signin').hidden = reset;
+  field('auth-divider').hidden = reset;
   field('auth-submit').textContent = reset ? 'Στείλε οδηγίες' : titles[mode];
   field('password-field').hidden = reset;
   field('password').required = !reset;
@@ -49,17 +58,19 @@ function setMode(nextMode) {
 }
 
 function render(user) {
-  const verified = Boolean(user?.emailVerified);
+  const providers = user?.providerData.map(({ providerId }) => providerId) ?? [];
+  const needsVerification = Boolean(user && !user.emailVerified && !providers.some(id => id !== 'password'));
+  const verified = Boolean(user && !needsVerification);
   field('auth-loading').hidden = true;
   field('auth-panel').hidden = Boolean(user);
   field('verify-panel').hidden = !user || verified;
   field('profile-panel').hidden = !verified;
   field('sign-out').hidden = !user;
   if (!user) return;
-  field('verify-email').textContent = user.email;
-  field('profile-email').textContent = user.email;
+  field('verify-email').textContent = user.email ?? '';
+  field('profile-email').textContent = user.email ?? 'Ο πάροχος δεν κοινοποίησε διεύθυνση email.';
   field('profile-name').value = user.displayName ?? '';
-  const providers = user.providerData.map(({ providerId }) => providerId);
+
   const names = { password: 'Email', 'google.com': 'Google', 'microsoft.com': 'Microsoft', 'facebook.com': 'Facebook' };
   field('profile-providers').textContent = providers.map((provider) => names[provider] ?? provider).join(', ');
   field('profile-reset').hidden = !providers.includes('password');
@@ -93,6 +104,19 @@ async function sendReset(email) {
 onAuthStateChanged(auth, render, () => {
   field('auth-loading').textContent = 'Ο λογαριασμός δεν είναι διαθέσιμος. Ανανέωσε τη σελίδα.';
 });
+const providerFactories = {
+  google: () => { const provider = new GoogleAuthProvider(); provider.setCustomParameters({ prompt: 'select_account' }); return provider; },
+  microsoft: () => { const provider = new OAuthProvider('microsoft.com'); provider.setCustomParameters({ tenant: 'common' }); return provider; },
+  facebook: () => { const provider = new FacebookAuthProvider(); provider.addScope('email'); return provider; },
+};
+document.querySelectorAll('[data-provider]').forEach(button => button.addEventListener('click', () => run(async () => {
+  const createProvider = providerFactories[button.dataset.provider];
+  if (!createProvider) return;
+  await setPersistence(auth, field('remember').checked ? browserLocalPersistence : browserSessionPersistence);
+  announce('Άνοιγμα ασφαλούς παραθύρου σύνδεσης…');
+  await signInWithPopup(auth, createProvider());
+  announce('');
+})));
 modeButtons.forEach((button) => button.addEventListener('click', () => {
   setMode(button.dataset.mode);
   announce('');
