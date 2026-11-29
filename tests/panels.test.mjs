@@ -16,7 +16,7 @@ test('all supported graphical distro combinations receive composed native bars a
   const options={distro:distro.id,kernel:distro.kernels[0].id,desktop:desktop.id,appearance:'nord',name:'panels-test',language:'en_US.UTF-8',keyboard:'us',apps:[],firmware:false,installer:false,customization:c};
   const script=makeRecipe(options).script;assert(script.includes('linux-studio-terminal.desktop'));assert(script.includes('linux-studio-files.desktop'));
   assert(panelPackages(distro.id,desktop.id,c).length>=2);
-  if(desktop.id==='kde'){const value=files['/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc'];assert.match(value,/location=4/);assert.match(value,/location=3/);assert.match(value,/launchers=applications:linux-studio-files.desktop,applications:linux-studio-terminal.desktop/);assert(!/undefined/.test(value));}
+  if(desktop.id==='kde'){const value=files['/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc'];assert.match(value,/location=4/);assert.match(value,/location=3/);assert.match(value,/launchers=applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop/);assert(!/undefined/.test(value));}
   if(desktop.id==='gnome'){const ext=Object.keys(files).find(k=>k.endsWith('/extension.js'));assert(ext);assert(!ext.includes('dash-to-panel'));assert.match(files['/usr/share/glib-2.0/schemas/90_linux-studio.gschema.override'],/enabled-extensions=\['panels@linuxstudio.pvgaming.uk'\]/);}
   if(desktop.id==='xfce'){const value=files['/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml'];assert.match(value,/panel-1/);assert.match(value,/panel-2/);assert.match(value,/background-alpha.*value="65"/);assert(Object.keys(files).some(k=>k.includes('launcher-')&&k.endsWith('.desktop')));}
   count++;

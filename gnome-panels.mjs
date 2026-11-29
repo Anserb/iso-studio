@@ -61,7 +61,7 @@ export default class StudioPanels extends Extension {
  _refreshTasks() {
   if(!this.tasks)return;
   const system=Shell.AppSystem.get_default(),running=system.get_running();
-  for(const {actor,panel:p} of this.tasks){actor.destroy_all_children();const pinned=p.apps.map(id=>system.lookup_app('linux-studio-'+id+'.desktop')).filter(Boolean),seen=new Set();
+  for(const {actor,panel:p} of this.tasks){actor.destroy_all_children();const pinned=p.apps.map(id=>system.lookup_app(this.config.appIds?.[id]||'linux-studio-'+id+'.desktop')).filter(Boolean),seen=new Set();
    for(const app of [...pinned,...running]){if(seen.has(app.get_id()))continue;seen.add(app.get_id());const b=new St.Button({style_class:'studio-panel-button',reactive:true,can_focus:true});const box=new St.BoxLayout({style:'spacing:5px;'});box.add_child(app.create_icon_texture(Math.max(16,p.size-16)));if(p.labels)box.add_child(new St.Label({text:app.get_name(),y_align:Clutter.ActorAlign.CENTER}));b.set_child(box);b.connect('clicked',()=>app.activate());actor.add_child(b);}
   }
  }
@@ -86,11 +86,11 @@ export default class StudioPanels extends Extension {
 }
 `;
 
-export function gnomePanelFiles(files,c) {
+export function gnomePanelFiles(files,c,appIds={}) {
   const uuid='panels@linuxstudio.pvgaming.uk',base='/usr/share/gnome-shell/extensions/'+uuid+'/';
   files[base+'extension.js']=gnomePanelExtension;
   files[base+'metadata.json']=JSON.stringify({uuid,name:'Linux Studio Panels',description:'Your custom Linux Studio desktop panels',version:1,'shell-version':['46','47','48','49','50']})+'\n';
-  files[base+'panels.json']=JSON.stringify({panels:c.panels,surface:c.surface||'#20262d',text:c.text||'#edf0f3',blur:c.blur??true})+'\n';
+  files[base+'panels.json']=JSON.stringify({panels:c.panels,appIds,surface:c.surface||'#20262d',text:c.text||'#edf0f3',blur:c.blur??true})+'\n';
   files[base+'stylesheet.css']='.studio-panel-button{padding:4px;border-radius:7px}.studio-panel-button:hover{background-color:rgba(255,255,255,.16)}.studio-menu{padding:16px;border-radius:12px;background-color:rgba(25,30,38,.97);color:white;spacing:8px;border:1px solid rgba(255,255,255,.2)}\n';
   const schema='/usr/share/glib-2.0/schemas/90_linux-studio.gschema.override',script='/usr/local/share/linux-studio/initial-gnome.sh';
   files[schema]=files[schema].replace("enabled-extensions=['dash-to-panel@jderose9.github.com']",`enabled-extensions=['${uuid}']`);

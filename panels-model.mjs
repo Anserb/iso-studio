@@ -95,6 +95,13 @@ export function panelPackages(distro,desktop,c) {
 }
 const appCommand=(id,desktop)=>({files:desktop==='kde'?'dolphin':desktop==='gnome'?'nautilus':'thunar',terminal:desktop==='kde'?'konsole':desktop==='gnome'?'gnome-terminal':'xfce4-terminal',libreoffice:'libreoffice --writer','obs-studio':'obs',firefox:'firefox',...{}}[id]||id);
 const desktopEntry=(id,desktop)=>`[Desktop Entry]\nType=Application\nName=${panelApps.find(a=>a.id===id).name}\nExec=${appCommand(id,desktop)}\nIcon=${panelApps.find(a=>a.id===id).icon}\nTerminal=false\nCategories=Utility;\n`;
+export function nativePanelAppId(id,desktop) {
+  if(desktop==='kde'&&id==='files')return 'org.kde.dolphin.desktop';
+  if(desktop==='kde'&&id==='terminal')return 'org.kde.konsole.desktop';
+  if(desktop==='gnome'&&id==='files')return 'org.gnome.Nautilus.desktop';
+  if(desktop==='gnome'&&id==='terminal')return 'org.gnome.Terminal.desktop';
+  return 'linux-studio-'+id+'.desktop';
+}
 
 export function composePanels(files,desktop,c) {
   const panels=cleanPanels(c.panels),key='/etc/skel/.config/';
@@ -115,7 +122,7 @@ export function composePanels(files,desktop,c) {
         const applet=group+`[Applets][${ids[i]}]`;
         text+=`\n${applet}\nimmutability=1\nplugin=org.kde.plasma.${plugin}\n`;
         if(part==='launcher')text+=`\n${applet}[Configuration][General]\nicon=/usr/share/icons/hicolor/scalable/apps/linux-studio-menu-${p.id}.svg\nuseCustomButtonImage=true\ncustomButtonImage=file:///usr/share/icons/hicolor/scalable/apps/linux-studio-menu-${p.id}.svg\n`;
-        if(part==='tasks')text+=`\n${applet}[Configuration][General]\nlaunchers=${p.apps.map(id=>'applications:linux-studio-'+id+'.desktop').join(',')}\n`;
+        if(part==='tasks')text+=`\n${applet}[Configuration][General]\nlaunchers=${p.apps.map(id=>'applications:'+nativePanelAppId(id,desktop)).join(',')}\n`;
       });
       shell+=`[PlasmaViews][Panel ${cid}]\npanelOpacity=${{adaptive:0,opaque:1,translucent:2}[p.opacity]}\npanelVisibility=${p.autoHide?1:0}\nalignment=${{left:1,center:4,right:2}[p.alignment]}\nfloating=${p.layout!=='edge'}\npanelLengthMode=${p.length===100?0:2}\n\n[PlasmaViews][Panel ${cid}][Defaults]\nthickness=${p.size}\nminLength=${Math.round(p.length*10)}\nmaxLength=${Math.round(p.length*10)}\nlength=${Math.round(p.length*10)}\n\n`;
     }
@@ -127,7 +134,7 @@ export function composePanels(files,desktop,c) {
     files['/usr/local/share/linux-studio/panel-layout.js']=script+'\n';
     files['/usr/local/share/linux-studio/panel-layout.sh']=`#!/bin/sh\nset -eu\nstate="\${XDG_CONFIG_HOME:-$HOME/.config}/linux-studio"\n[ ! -f "$state/panels-applied" ] || exit 0\nfor attempt in 1 2 3 4 5 6 7 8 9 10; do\n  for tool in qdbus6 qdbus-qt6 qdbus; do\n    if command -v "$tool" >/dev/null && "$tool" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/local/share/linux-studio/panel-layout.js)"; then\n      mkdir -p "$state"; touch "$state/panels-applied"; exit 0\n    fi\n  done\n  sleep 2\ndone\nexit 1\n`;
     files[key+'autostart/linux-studio-panels.desktop']='[Desktop Entry]\nType=Application\nName=Linux Studio panel layout\nExec=/bin/sh /usr/local/share/linux-studio/panel-layout.sh\nOnlyShowIn=KDE;\n';
-  } else if(desktop==='gnome') {gnomePanelFiles(files,c);
+  } else if(desktop==='gnome') {gnomePanelFiles(files,c,Object.fromEntries(apps.map(id=>[id,nativePanelAppId(id,desktop)])));
   } else if(desktop==='xfce') {
     const wm=key+'xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml';if(files[wm])files[wm]=files[wm].replace('value="O|HMC"', 'value="'+(c.windowButtons==='left'?'CHM|O':'O|HMC')+'"');
     let next=1,plugins='';const prop=(name,type,value)=>`<property name="${name}" type="${type}" value="${value}"/>`;
