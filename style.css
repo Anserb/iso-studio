@@ -508,14 +508,20 @@ fieldset.bar-editor{border:0;margin:0;padding:1rem 0 0;min-inline-size:0}
 #conky-manager .conky-color-controls{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
 #conky-manager .conky-color-controls input[type=color]{height:2.5rem;padding:.2rem}
 #conky-manager .conky-color-controls input[type=range]{padding:0;accent-color:#58d4a0}
-.conky-manager-preview{position:relative;isolation:isolate;width:min(100%,390px);min-height:180px;margin:1.5rem 0 1rem auto;padding:1.25rem 1.35rem;overflow:hidden;border:1px solid #55f4c766;border-radius:16px;background-image:radial-gradient(circle at 12% 18%,#ffffff18 1px,transparent 2px),radial-gradient(circle at 84% 66%,#ffffff12 1px,transparent 2px),radial-gradient(ellipse at 18% 28%,#62ffd122,transparent 52%),linear-gradient(145deg,#13231fcc,#0a1315e8);background-size:27px 27px,39px 39px,auto,auto;backdrop-filter:blur(12px);box-shadow:0 24px 70px #0008,inset 0 1px #ffffff18}
+.conky-manager-preview{position:relative;isolation:isolate;width:min(100%,520px);margin:1.5rem 0 1rem auto;padding:1.25rem 1.35rem;overflow:hidden;border:1px solid #55f4c766;border-radius:16px;background-image:radial-gradient(circle at 12% 18%,#ffffff18 1px,transparent 2px),radial-gradient(circle at 84% 66%,#ffffff12 1px,transparent 2px),radial-gradient(ellipse at 18% 28%,#62ffd122,transparent 52%),linear-gradient(145deg,#13231fcc,#0a1315e8);background-size:27px 27px,39px 39px,auto,auto;backdrop-filter:blur(12px);box-shadow:0 24px 70px #0008,inset 0 1px #ffffff18}
 .conky-manager-preview::before{position:absolute;z-index:-1;top:3.2rem;left:-2rem;width:8rem;height:8rem;border:1px solid #c8d8cd55;border-radius:50%;box-shadow:0 0 0 9px #c8d8cd18,0 0 0 18px #c8d8cd12,0 0 0 27px #c8d8cd0c;content:""}
 .conky-preview-heading{display:flex;justify-content:space-between;gap:1rem;padding-bottom:.8rem;border-bottom:1px solid #ffffff24;color:var(--conky-accent,#55f4c7);font-size:.67rem;font-weight:800;letter-spacing:.15em}
-#conky-preview-items{display:grid;gap:.15rem;margin-top:.7rem}
-.conky-preview-item{display:flex;align-items:center;gap:.65rem;margin:0;padding:.48rem 0;border-bottom:1px solid #ffffff12;font:600 .77rem/1.45 ui-monospace,"Cascadia Code",monospace}
-.conky-preview-item::before{width:.42rem;height:.42rem;flex:0 0 auto;border-radius:50%;background:var(--conky-accent);box-shadow:0 0 12px var(--conky-accent);content:""}
+#conky-preview-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem .35rem;margin-top:.9rem}
+.conky-gauge-card{display:flex;min-width:0;flex-direction:column;align-items:center;gap:.16rem;padding:.35rem .1rem;color:inherit;text-align:center}
+.conky-gauge-card svg{display:block;width:min(100%,92px);overflow:visible}
+.conky-gauge-track,.conky-gauge-progress{fill:none;stroke-width:4}
+.conky-gauge-track{stroke:currentColor;opacity:.16}
+.conky-gauge-progress{stroke:var(--conky-accent,#55f4c7);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;filter:drop-shadow(0 0 4px var(--conky-accent,#55f4c7))}
+.conky-gauge-value{fill:currentColor;font:700 12px ui-monospace,"Cascadia Code",monospace;text-anchor:middle}
+.conky-gauge-card strong{color:var(--conky-accent,#55f4c7);font-size:.6rem;letter-spacing:.12em}
+.conky-gauge-card small{max-width:100%;overflow:hidden;font-size:.57rem;opacity:.76;text-overflow:ellipsis;white-space:nowrap}
 .conky-color-controls output{color:var(--accent);font-variant-numeric:tabular-nums}
 @media(max-width:900px){#conky-manager .conky-theme-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:620px){#conky-manager .conky-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}#conky-manager .conky-theme-card{padding:.6rem}.conky-manager-preview{margin:1rem auto;max-width:100%;padding:1rem}.conky-preview-item{font-size:.68rem}#conky-manager .conky-color-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#conky-manager .conky-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}#conky-manager .conky-theme-card{padding:.6rem}.conky-manager-preview{margin:1rem auto;max-width:100%;padding:.9rem}.conky-preview-heading{font-size:.58rem}#conky-preview-items{grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem .25rem}.conky-gauge-card svg{width:min(100%,88px)}.conky-gauge-card small{font-size:.54rem}#conky-manager .conky-color-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){#conky-manager .conky-theme-grid,#conky-manager .conky-color-controls{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){#conky-manager .conky-theme-card{transition:none}#conky-manager .conky-theme-card:hover{transform:none}}

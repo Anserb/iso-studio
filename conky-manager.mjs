@@ -15,22 +15,164 @@ export const conkyThemes = [
 
 export const conkyWidgets = [
   { id: 'clock', name: 'Ρολόι και ημερομηνία' },
-  { id: 'cpu', name: 'CPU με γράφημα' },
-  { id: 'temperature', name: 'Θερμοκρασίες CPU / GPU' },
-  { id: 'processes', name: 'Κορυφαίες διεργασίες' },
-  { id: 'memory', name: 'Μνήμη RAM' },
-  { id: 'disk', name: 'Χώρος δίσκου' },
-  { id: 'network', name: 'Δίκτυο με γράφημα' },
+  { id: 'cpu', name: 'Κυκλικός μετρητής CPU' },
+  { id: 'temperature', name: 'Κυκλική θερμοκρασία CPU / GPU' },
+  { id: 'processes', name: 'Κυκλική ένδειξη διεργασιών' },
+  { id: 'memory', name: 'Κυκλικός μετρητής RAM' },
+  { id: 'disk', name: 'Κυκλικός χώρος δίσκου' },
+  { id: 'network', name: 'Κυκλική ένδειξη δικτύου' },
   { id: 'benchmark', name: 'Αποτέλεσμα benchmark' },
 ];
 
 export const defaultConkyTheme = conkyThemes[0];
 
+export function conkyRingsSource({ widgets = conkyWidgets.map(item => item.id), accent = defaultConkyTheme.accent, text = defaultConkyTheme.text, fontSize = 12 } = {}) {
+  const enabled = widgets.filter(id => id === '__WIDGETS__' || conkyWidgets.some(item => item.id === id));
+  const luaWidgets = enabled.map(id => JSON.stringify(id)).join(', ');
+  const colorTable = value => {
+    if (value === '#__ACCENT__' || value === '#__TEXT__') return value.slice(1);
+    const hex = /^#[0-9a-f]{6}$/i.test(value) ? value.slice(1) : defaultConkyTheme.accent.slice(1);
+    return `{${[0, 2, 4].map(index => (parseInt(hex.slice(index, index + 2), 16) / 255).toFixed(4)).join(', ')}}`;
+  };
+  const size = fontSize === '__FONT_SIZE__' ? '__FONT_SIZE__ / 12' : `${Number.isFinite(fontSize) ? Math.min(24, Math.max(9, Math.round(fontSize))) : 12} / 12`;
+  return `local widgets = {${luaWidgets}}
+local accent = ${colorTable(accent)}
+local foreground = ${colorTable(text)}
+local font_scale = math.min(1.35, math.max(0.75, ${size}))
+local tau = math.pi * 2
+
+local function color(cr, value, alpha)
+  cairo_set_source_rgba(cr, value[1], value[2], value[3], alpha or 1)
+end
+
+local function text_at(cr, x, y, size, value, shade, bold)
+  local label = tostring(value or '')
+  cairo_select_font_face(cr, 'DejaVu Sans', 0, bold and 1 or 0)
+  cairo_set_font_size(cr, size * font_scale)
+  color(cr, shade or foreground, 1)
+  cairo_move_to(cr, x, y)
+  cairo_show_text(cr, label)
+end
+
+local function center_text(cr, x, y, size, value, shade, bold)
+  local label = tostring(value or '')
+  cairo_select_font_face(cr, 'DejaVu Sans', 0, bold and 1 or 0)
+  cairo_set_font_size(cr, size * font_scale)
+  local width = #label * size * font_scale * 0.29
+  color(cr, shade or foreground, 1)
+  cairo_move_to(cr, x - width / 2, y)
+  cairo_show_text(cr, label)
+end
+
+local function read_value(expression)
+  local raw = conky_parse(expression) or ''
+  local clean = string.gsub(raw, '^%s*(.-)%s*$', '%1')
+  local number = tonumber(string.match(clean, '[%-]?%d+%.?%d*'))
+  return number, clean
+end
+
+local function draw_ring(cr, x, y, radius, value, maximum)
+  cairo_new_path(cr)
+  cairo_set_line_width(cr, 5 * font_scale)
+  color(cr, foreground, 0.16)
+  cairo_arc(cr, x, y, radius, 0, tau)
+  cairo_stroke(cr)
+  if value ~= nil then
+    local fraction = math.max(0, math.min(1, value / maximum))
+    if fraction > 0 then
+      cairo_new_path(cr)
+      cairo_set_line_width(cr, 5 * font_scale)
+      cairo_set_line_cap(cr, 1)
+      color(cr, accent, 1)
+      cairo_arc(cr, x, y, radius, -math.pi / 2, -math.pi / 2 + fraction * tau)
+      cairo_stroke(cr)
+    end
+  end
+end
+
+local function metric(cr, x, y, value, fraction, title, detail)
+  draw_ring(cr, x, y, 31 * font_scale, fraction, 100)
+  center_text(cr, x, y + 4 * font_scale, 12, value, foreground, true)
+  center_text(cr, x, y + 50 * font_scale, 8, title, accent, true)
+  center_text(cr, x, y + 63 * font_scale, 7, detail or '', foreground, false)
+end
+
+local function draw_widget(cr, id, x, y)
+  if id == 'clock' then
+    local now = os.date('*t')
+    draw_ring(cr, x, y, 31 * font_scale, now.min, 60)
+    center_text(cr, x, y + 4 * font_scale, 11, os.date('%H:%M'), foreground, true)
+    center_text(cr, x, y + 50 * font_scale, 8, 'TIME', accent, true)
+    center_text(cr, x, y + 63 * font_scale, 7, os.date('%a %d %b'), foreground, false)
+  elseif id == 'cpu' then
+    local value = read_value('\${cpu}')
+    metric(cr, x, y, value and string.format('%.0f%%', value) or 'N/A', value, 'CPU', 'PROCESSOR')
+  elseif id == 'temperature' then
+    local cpu = read_value('\${acpitemp}')
+    local gpu = read_value('\${execi 15 sh /usr/share/linux-studio/gpu-temperature.sh}')
+    metric(cr, x, y, cpu and string.format('%.0f°', cpu) or 'N/A', cpu, 'CPU TEMP', gpu and string.format('GPU %.0f°', gpu) or 'GPU N/A')
+  elseif id == 'processes' then
+    local value = read_value('\${top cpu 1}')
+    local name = select(2, read_value('\${top name 1}'))
+    local second = select(2, read_value('\${top name 2}'))
+    local third = select(2, read_value('\${top name 3}'))
+    if name == '' then name = 'TOP PROCESS' end
+    metric(cr, x, y, value and string.format('%.0f%%', value) or 'N/A', value, string.sub(name, 1, 13), string.sub((second ~= '' and second or '—') .. ' · ' .. (third ~= '' and third or '—'), 1, 19))
+  elseif id == 'memory' then
+    local value = read_value('\${memperc}')
+    local used = select(2, read_value('\${mem}'))
+    local total = select(2, read_value('\${memmax}'))
+    metric(cr, x, y, value and string.format('%.0f%%', value) or 'N/A', value, 'MEMORY', used .. ' / ' .. total)
+  elseif id == 'disk' then
+    local value = read_value('\${fs_used_perc /}')
+    local used = select(2, read_value('\${fs_used /}'))
+    local total = select(2, read_value('\${fs_size /}'))
+    metric(cr, x, y, value and string.format('%.0f%%', value) or 'N/A', value, 'STORAGE', used .. ' / ' .. total)
+  elseif id == 'network' then
+    local interface = conky_parse('\${gw_iface}') or ''
+    interface = string.match(interface, '[%w_.-]+') or ''
+    local down, up = 0, 0
+    if interface ~= '' then
+      down = tonumber(conky_parse('\${downspeedf ' .. interface .. '}')) or 0
+      up = tonumber(conky_parse('\${upspeedf ' .. interface .. '}')) or 0
+    end
+    local receive = down / 1048576
+    local transmit = up / 1048576
+    metric(cr, x, y, string.format('%.1f', receive), math.max(receive, transmit) / 25 * 100, 'NETWORK MB/S', string.format('UP %.1f MB/S', transmit))
+  elseif id == 'benchmark' then
+    local result = select(2, read_value('\${execi 15 cat ~/.cache/linux-studio/benchmark.txt 2>/dev/null}'))
+    local done = result ~= ''
+    metric(cr, x, y, done and 'READY' or '—', done and 100 or nil, 'SHA256 TEST', done and string.sub(result, 1, 18) or 'NOT RUN')
+  end
+end
+
+function conky_draw_dashboard()
+  if conky_window == nil then return end
+  local surface = cairo_xlib_surface_create(conky_window.display, conky_window.drawable, conky_window.visual, conky_window.width, conky_window.height)
+  local cr = cairo_create(surface)
+  text_at(cr, 22, 27, 11, 'LINUX STUDIO', accent, true)
+  local active = os.date('%a %d %b')
+  local enabled_count = #widgets
+  text_at(cr, 22, 45, 7, active .. '  ·  ' .. enabled_count .. ' LIVE WIDGETS', foreground, false)
+  for index, id in ipairs(widgets) do
+    local column = (index - 1) % 2
+    local row = math.floor((index - 1) / 2)
+    draw_widget(cr, id, 112 + column * 216, 104 + row * 112)
+  end
+  text_at(cr, 22, conky_window.height - 12, 6, 'LIVE SYSTEM DATA  ·  SENSOR / BENCHMARK VALUES MAY BE UNAVAILABLE', foreground, false)
+  cairo_destroy(cr)
+  cairo_surface_destroy(surface)
+end
+`;
+}
+
 export function conkyManagerSource() {
   const themes = JSON.stringify(conkyThemes);
   const widgets = JSON.stringify(conkyWidgets);
+  const ringTemplate = conkyRingsSource({ widgets: ['__WIDGETS__'], accent: '#__ACCENT__', text: '#__TEXT__', fontSize: '__FONT_SIZE__' });
   return `#!/usr/bin/env python3
 import json
+import math
 import os
 import signal
 import subprocess
@@ -46,22 +188,15 @@ THEMES = ${themes}
 WIDGETS = ${widgets}
 DEFAULT_WIDGETS = ['clock', 'cpu', 'temperature', 'processes', 'memory', 'disk', 'network']
 CONFIG = Path.home() / '.config' / 'conky' / 'linux-studio.conf'
+RING_SCRIPT = CONFIG.parent / 'linux-studio-rings.lua'
 SETTINGS = Path.home() / '.config' / 'linux-studio' / 'conky-manager.json'
 PID_FILE = Path(os.environ.get('XDG_RUNTIME_DIR', str(Path.home() / '.cache'))) / 'linux-studio-conky.pid'
 LABELS = {item['id']: item['name'] for item in WIDGETS}
-BLOCKS = {
-	'clock': '@@OPEN@@font DejaVu Sans:bold:size=34@@END@@@@OPEN@@time %H:%M@@END@@@@OPEN@@font@@END@@\\n@@OPEN@@color2@@END@@@@OPEN@@time %A, %d %B %Y@@END@@@@OPEN@@color@@END@@',
-	'cpu': '@@OPEN@@color1@@END@@◉ PROC / CPU@@OPEN@@color@@END@@  @@OPEN@@cpu@@END@@%\\n@@OPEN@@cpubar 7,240@@END@@\\n@@OPEN@@cpugraph 30,240 __ACCENT__ __TEXT__@@END@@',
-	'temperature': '@@OPEN@@color1@@END@@TEMPERATURE@@OPEN@@color@@END@@\\nCPU  @@OPEN@@acpitemp@@END@@\\nGPU  @@OPEN@@execi 15 sh /usr/share/linux-studio/gpu-temperature.sh@@END@@',
-	'processes': '@@OPEN@@color1@@END@@TOP PROCESSES@@OPEN@@color@@END@@\\n@@OPEN@@top name 1@@END@@  @@OPEN@@top cpu 1@@END@@%\\n@@OPEN@@top name 2@@END@@  @@OPEN@@top cpu 2@@END@@%\\n@@OPEN@@top name 3@@END@@  @@OPEN@@top cpu 3@@END@@%\\n@@OPEN@@top name 4@@END@@  @@OPEN@@top cpu 4@@END@@%\\n@@OPEN@@top name 5@@END@@  @@OPEN@@top cpu 5@@END@@%',
-	'memory': '@@OPEN@@color1@@END@@◉ MEM@@OPEN@@color@@END@@  @@OPEN@@mem@@END@@ / @@OPEN@@memmax@@END@@\\n@@OPEN@@membar 7,240@@END@@\\nAvailable  @@OPEN@@memfree@@END@@  Cached  @@OPEN@@cached@@END@@',
-	'disk': '@@OPEN@@color1@@END@@◉ STORE@@OPEN@@color@@END@@\\n@@OPEN@@fs_used /@@END@@ / @@OPEN@@fs_size /@@END@@\\n@@OPEN@@fs_bar 7,240 /@@END@@\\nFree  @@OPEN@@fs_free /@@END@@',
-	'network': '@@OPEN@@color1@@END@@◉ NET@@OPEN@@color@@END@@  @@OPEN@@gw_iface@@END@@\\n↓ @@OPEN@@downspeed $gw_iface@@END@@   ↑ @@OPEN@@upspeed $gw_iface@@END@@\\n@@OPEN@@downspeedgraph $gw_iface 30,240 __ACCENT__ __TEXT__@@END@@',
-	'benchmark': '@@OPEN@@color1@@END@@SHA256 BENCHMARK@@OPEN@@color@@END@@\\n@@OPEN@@execi 15 cat ~/.cache/linux-studio/benchmark.txt 2>/dev/null@@END@@',
-}
+RING_TEMPLATE = ${JSON.stringify(ringTemplate)}
 
 
 def home_settings():
+
 	theme = dict(THEMES[0])
 	return {'theme': theme['id'], 'accent': theme['accent'], 'text': theme['text'],
 			'background': theme['background'], 'opacity': 76, 'font_size': 12,
@@ -92,12 +227,13 @@ def safe_settings():
 	return value
 
 
+def lua_color(hex_value):
+	return '{' + ', '.join(f'{int(hex_value[index:index + 2], 16) / 255:.4f}' for index in (1, 3, 5)) + '}'
+
+
 def conky_config(settings):
 	opacity = round(settings['opacity'] * 255 / 100)
-	accent = settings['accent'][1:]
-	text = settings['text'][1:]
-	blocks = [BLOCKS[item].replace('__ACCENT__', accent).replace('__TEXT__', text).replace('@@OPEN@@', '$' + '{').replace('@@END@@', '}') for item in settings['widgets']]
-	content = '\\n\\n'.join(blocks)
+	lua_path = json.dumps(str(RING_SCRIPT))
 	return f\"\"\"conky.config = {{
 	alignment = 'top_{settings['side']}',
 	gap_x = 30,
@@ -118,18 +254,26 @@ def conky_config(settings):
 	color1 = '{settings['accent'][1:]}',
 	color2 = '{settings['text'][1:]}',
 	color3 = '{settings['accent'][1:]}',
-	minimum_width = 250,
-	maximum_width = 300,
+	lua_load = {lua_path},
+	lua_draw_hook_pre = 'conky_draw_dashboard',
+	minimum_width = 440,
+	maximum_width = 440,
+	minimum_height = 560,
 }};
-conky.text = [[
-{content}
-]];
+conky.text = [[\${{font DejaVu Sans:size=1}}\${{color}}\${{voffset 560}} ]];
 \"\"\"
 
 
 def save_and_start(settings):
 	CONFIG.parent.mkdir(parents=True, exist_ok=True)
 	SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+	widget_source = ', '.join(json.dumps(item) for item in settings['widgets'])
+	ring_source = RING_TEMPLATE.replace('\\\"__WIDGETS__\\\"', widget_source)
+	ring_source = ring_source.replace('__ACCENT__', lua_color(settings['accent']))
+	ring_source = ring_source.replace('__TEXT__', lua_color(settings['text']))
+	ring_source = ring_source.replace('__FONT_SIZE__', str(settings['font_size']))
+	RING_SCRIPT.write_text(ring_source, encoding='utf-8')
+	RING_SCRIPT.chmod(0o600)
 	CONFIG.write_text(conky_config(settings), encoding='utf-8')
 	SETTINGS.write_text(json.dumps(settings, ensure_ascii=False, indent=2) + '\\n', encoding='utf-8')
 	CONFIG.chmod(0o600)
@@ -171,6 +315,53 @@ def stop_conky():
 def rgba(hex_color, alpha):
 	red, green, blue = (int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5))
 	return Gdk.RGBA(red, green, blue, alpha)
+
+
+class RingGauge(Gtk.DrawingArea):
+	def __init__(self, accent, text, title, value, fraction, detail):
+		super().__init__()
+		self.set_size_request(126, 112)
+		self.accent = Gdk.RGBA()
+		self.accent.parse(accent)
+		self.text = Gdk.RGBA()
+		self.text.parse(text)
+		self.title = title
+		self.value = value
+		self.fraction = fraction
+		self.detail = detail
+		self.connect('draw', self.draw_ring)
+
+	def draw_ring(self, _widget, cr):
+		width = self.get_allocated_width()
+		center = width / 2
+		radius = 31
+		cr.set_line_width(5)
+		cr.set_source_rgba(self.text.red, self.text.green, self.text.blue, 0.18)
+		cr.arc(center, 37, radius, 0, math.pi * 2)
+		cr.stroke()
+		if self.fraction is not None and self.fraction > 0:
+			cr.set_source_rgba(self.accent.red, self.accent.green, self.accent.blue, 1)
+			cr.set_line_cap(1)
+			cr.arc(center, 37, radius, -math.pi / 2, -math.pi / 2 + min(1, max(0, self.fraction)) * math.pi * 2)
+			cr.stroke()
+		cr.select_font_face('DejaVu Sans', 0, 1)
+		cr.set_font_size(11)
+		extents = cr.text_extents(self.value)
+		cr.set_source_rgba(self.text.red, self.text.green, self.text.blue, 1)
+		cr.move_to(center - extents[4] / 2, 41)
+		cr.show_text(self.value)
+		cr.set_font_size(8)
+		extents = cr.text_extents(self.title.upper())
+		cr.set_source_rgba(self.accent.red, self.accent.green, self.accent.blue, 1)
+		cr.move_to(center - extents[4] / 2, 82)
+		cr.show_text(self.title.upper())
+		cr.set_font_size(7)
+		detail = self.detail[:23]
+		extents = cr.text_extents(detail)
+		cr.set_source_rgba(self.text.red, self.text.green, self.text.blue, 0.85)
+		cr.move_to(center - extents[4] / 2, 98)
+		cr.show_text(detail)
+		return False
 
 
 class ConkyManager(Gtk.Window):
@@ -236,15 +427,15 @@ class ConkyManager(Gtk.Window):
 		return frame
 
 	def preview_section(self):
-		frame = self.card('Ζωντανή προεπισκόπηση')
+		frame = self.card('Κυκλική προεπισκόπηση dashboard')
 		box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
 		box.set_border_width(16)
 		frame.add(box)
-		self.preview = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+		self.preview = Gtk.Grid(column_spacing=12, row_spacing=10)
 		self.preview.set_border_width(16)
 		self.preview.get_style_context().add_class('widget-preview')
 		box.pack_start(self.preview, False, False, 0)
-		self.preview_note = Gtk.Label(label='Οι αριθμοί στην προεπισκόπηση είναι δείγματα. Στην επιφάνεια εργασίας εμφανίζονται ζωντανές μετρήσεις.', xalign=0)
+		self.preview_note = Gtk.Label(label='Οι τιμές στους κυκλικούς μετρητές είναι ενδεικτικά δείγματα. Στο desktop οι δακτύλιοι ενημερώνονται από ζωντανά δεδομένα Conky.', xalign=0)
 		self.preview_note.set_line_wrap(True)
 		box.pack_start(self.preview_note, False, False, 0)
 		return frame
@@ -339,19 +530,23 @@ class ConkyManager(Gtk.Window):
 		for child in self.preview.get_children():
 			self.preview.remove(child)
 		selected = [item['id'] for item in WIDGETS if self.checks[item['id']].get_active()]
+		samples = {
+			'clock': ('12:48', 0.8, 'TIME', 'Κυριακή · 29 Νοε'),
+			'cpu': ('24%', 0.24, 'CPU', 'Επεξεργαστής'),
+			'temperature': ('44°', 0.44, 'CPU TEMP', 'GPU 33° δείγμα'),
+			'processes': ('12%', 0.12, 'CONKY', 'Xorg · systemd'),
+			'memory': ('30%', 0.30, 'MEMORY', '4.8 / 16 GB'),
+			'disk': ('25%', 0.25, 'STORAGE', '128 / 512 GB'),
+			'network': ('8.2', 0.33, 'NETWORK', '↑ 1.4 MB/s'),
+			'benchmark': ('—', None, 'SHA256 TEST', 'Δεν εκτελέστηκε'),
+		}
 		if not selected:
-			self.preview.pack_start(Gtk.Label(label='Διάλεξε ένα ή περισσότερα widgets.', xalign=0), False, False, 0)
+			self.preview.attach(Gtk.Label(label='Διάλεξε ένα ή περισσότερα widgets.', xalign=0), 0, 0, 2, 1)
 		else:
-			labels = {'clock': '12:48    Κυριακή, 29 Νοεμβρίου', 'cpu': 'PROC   CPU 24%    ▰▰▰▰▱▱▱', 'temperature': 'CPU 44°C    GPU 33°C (ενδεικτικά)', 'processes': 'TOP PROCESSES    conky 0.25% · Xorg 0.17%', 'memory': 'MEM   4.8 / 16 GB    Available 10 GB', 'disk': 'STORE   128 / 512 GB    ▰▰▰▱', 'network': 'NET   ↓ 8.2 MB/s      ↑ 1.4 MB/s', 'benchmark': 'SHA256   διαθέσιμο μετά το benchmark'}
 			for index, item in enumerate(selected):
-				row = Gtk.Box(spacing=8)
-				marker = Gtk.Label(label='●')
-				marker.override_color(Gtk.StateFlags.NORMAL, rgba(accent, 1))
-				label = Gtk.Label(label=labels[item], xalign=0)
-				label.override_color(Gtk.StateFlags.NORMAL, rgba(text, 1))
-				row.pack_start(marker, False, False, 0)
-				row.pack_start(label, True, True, 0)
-				self.preview.pack_start(row, False, False, 0)
+				value, fraction, title, detail = samples[item]
+				gauge = RingGauge(accent, text, title, value, fraction, detail)
+				self.preview.attach(gauge, index % 2, index // 2, 1, 1)
 		self.preview.show_all()
 
 	def apply(self, *_):

@@ -39,7 +39,8 @@ test('every supported graphical ISO receives colors, fonts, panel size, widgets 
     if(desktop.id==='kde') assert.match(files['/etc/skel/.config/plasmashellrc'],/thickness=52/);
     if(desktop.id==='xfce') assert.match(files['/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml'],/name="size" type="uint" value="52"/);
     if(desktop.id==='gnome') assert.match(files['/usr/local/share/linux-studio/initial-gnome.sh'],/panel-sizes '\{"0":52\}'/);
-    assert.ok(appearancePackages(distro.id,desktop.id,'nord',customization).includes('conky'));
+    const conkyPackage = distro.id === 'debian' || distro.id === 'ubuntu' ? 'conky-all' : 'conky';
+    assert.ok(appearancePackages(distro.id,desktop.id,'nord',customization).includes(conkyPackage));
     count++;
   }
   assert.equal(count,10);

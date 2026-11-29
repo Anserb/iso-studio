@@ -1,17 +1,10 @@
-import { conkyManagerSource, conkyThemes, defaultConkyTheme } from './conky-manager.mjs';
+import { conkyManagerSource, conkyRingsSource, conkyThemes, defaultConkyTheme } from './conky-manager.mjs';
 
 export function widgetFiles(c, palette) {
   if (!c.widgets?.length) return {};
-  const blocks = {
-    clock: '${font DejaVu Sans:bold:size=30}${time %H:%M}${font}\n${color2}${time %A, %d %B %Y}${color}',
-    cpu: '${color1}◉ PROC / CPU${color}  ${cpu}%\n${cpubar 7,240}\n${cpugraph 30,240}',
-    temperature: '${color1}TEMPERATURE${color}\nCPU  ${acpitemp}\nGPU  ${execi 15 sh /usr/share/linux-studio/gpu-temperature.sh}',
-    processes: '${color1}TOP PROCESSES${color}\n${top name 1}  ${top cpu 1}%\n${top name 2}  ${top cpu 2}%\n${top name 3}  ${top cpu 3}%\n${top name 4}  ${top cpu 4}%\n${top name 5}  ${top cpu 5}%',
-    memory: '${color1}◉ MEM${color}  ${mem} / ${memmax}\n${membar 7,240}\nAvailable  ${memfree}  Cached  ${cached}',
-    disk: '${color1}◉ STORE${color}\n${fs_used /} / ${fs_size /}\n${fs_bar 7,240 /}\nFree  ${fs_free /}',
-    network: '${color1}◉ NET${color}  ${gw_iface}\n↓ ${downspeed $gw_iface}   ↑ ${upspeed $gw_iface}\n${downspeedgraph $gw_iface 30,240}',
-    benchmark: '${color1}SHA256 BENCHMARK${color}\n${execi 15 cat ~/.cache/linux-studio/benchmark.txt 2>/dev/null}',
-  };
+  const accent = c.widgetAccent || palette.accent;
+  const text = c.widgetText || c.text || palette.text;
+  const fontSize = c.widgetFontSize ?? c.fontSize ?? 12;
   const files = {
     '/etc/skel/.config/conky/linux-studio.conf': `conky.config = {
 alignment = 'top_${c.widgetSide || 'right'}', gap_x = 30, gap_y = 72,
@@ -20,15 +13,15 @@ own_window = true, own_window_type = 'normal', own_window_transparent = true,
 own_window_argb_visual = true, own_window_argb_value = ${Math.round((c.widgetOpacity ?? 76) * 255 / 100)},
 own_window_colour = '${(c.widgetBackground || defaultConkyTheme.background).slice(1)}',
 own_window_hints = 'undecorated,sticky,skip_taskbar,skip_pager',
-use_xft = true, font = 'DejaVu Sans:size=${c.widgetFontSize ?? c.fontSize ?? 12}',
-default_color = '${(c.widgetText || c.text || palette.text).slice(1)}', color1 = '${(c.widgetAccent || palette.accent).slice(1)}', color2 = '${(c.widgetText || c.text || palette.text).slice(1)}',
-minimum_width = 250, maximum_width = 300,
+use_xft = true, font = 'DejaVu Sans:size=${fontSize}',
+default_color = '${text.slice(1)}', color1 = '${accent.slice(1)}', color2 = '${text.slice(1)}',
+lua_load = '/usr/share/linux-studio/conky-rings.lua', lua_draw_hook_pre = 'conky_draw_dashboard',
+minimum_width = 440, maximum_width = 440, minimum_height = 560,
 };
-conky.text = [[
-${c.widgets.map(id => blocks[id]).join('\n\n')}
-]];
+conky.text = [[${'${font DejaVu Sans:size=1}${color}${voffset 560}'} ]];
 `,
-    '/etc/skel/.config/autostart/linux-studio-widgets.desktop': '[Desktop Entry]\nType=Application\nName=Linux Studio Widgets\nExec=/usr/bin/python3 /usr/share/linux-studio/conky-manager.py --autostart\nTerminal=false\n',
+    '/usr/share/linux-studio/conky-rings.lua': conkyRingsSource({ widgets: c.widgets, accent, text, fontSize }),
+    '/etc/skel/.config/autostart/linux-studio-widgets.desktop': `[Desktop Entry]\nType=Application\nName=Linux Studio Widgets\nExec=${c.widgetManager ? '/usr/bin/python3 /usr/share/linux-studio/conky-manager.py --autostart' : '/usr/local/share/linux-studio/widgets.sh'}\nTerminal=false\n`,
   };
   if (c.widgets.includes('temperature')) files['/usr/share/linux-studio/gpu-temperature.sh'] = '#!/bin/sh\nif command -v nvidia-smi >/dev/null 2>&1; then\n  nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits 2>/dev/null | sed -n \'1p\'\nelif command -v sensors >/dev/null 2>&1; then\n  value=$(sensors 2>/dev/null | awk \'/edge:|junction:/ {gsub(/[^0-9.]/, "", $2); print $2; exit}\')\n  [ -n "$value" ] || value=N/A\n  printf \'%s\\n\' "$value"\nelse\n  printf \'N/A\\n\'\nfi\n';
   files['/usr/local/share/linux-studio/widgets.sh'] = '#!/bin/sh\nexec conky --pause=8 -c "$HOME/.config/conky/linux-studio.conf"\n';

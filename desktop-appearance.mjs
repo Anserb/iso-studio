@@ -20,16 +20,17 @@ export const palettes = {
 };
 
 export function appearancePackages(distro, desktop, appearance, customization) {
+  const conkyPackage = distro === 'debian' || distro === 'ubuntu' ? 'conky-all' : 'conky';
   const pythonPackage = distro === 'arch' ? [] : ['python3'];
   const sensorPackages = customization?.widgets?.includes('temperature')
     ? [distro === 'arch' || distro === 'fedora' ? 'lm_sensors' : 'lm-sensors']
     : [];
   const managerPackages = customization?.widgetManager
-    ? ['conky', ...pythonPackage, ...(distro === 'arch' ? ['gtk3', 'python-gobject', 'ttf-dejavu'] : distro === 'fedora' ? ['gtk3', 'python3-gobject', 'dejavu-sans-fonts'] : ['python3-gi', 'gir1.2-gtk-3.0', 'fonts-dejavu-core'])]
+    ? [conkyPackage, ...pythonPackage, ...(distro === 'arch' ? ['gtk3', 'python-gobject', 'ttf-dejavu'] : distro === 'fedora' ? ['gtk3', 'python3-gobject', 'dejavu-sans-fonts'] : ['python3-gi', 'gir1.2-gtk-3.0', 'fonts-dejavu-core'])]
     : [];
   if (appearance === 'default') return [...new Set([...managerPackages, ...sensorPackages])];
   if (customization) return [...new Set([...appearancePackages(distro, desktop, appearance), ...panelPackages(distro,desktop,customization),
-    ...(customization.widgets?.length ? ['conky', ...pythonPackage] : []), ...managerPackages, ...sensorPackages,
+    ...(customization.widgets?.length ? [conkyPackage, ...pythonPackage] : []), ...managerPackages, ...sensorPackages,
     ...(customization.icons !== 'auto' ? ['papirus-icon-theme'] : []),
     distro === 'arch' ? 'ttf-dejavu' : distro === 'fedora' ? 'dejavu-sans-fonts' : 'fonts-dejavu-core',
     ...(distro === 'fedora' ? ['dejavu-serif-fonts', 'dejavu-sans-mono-fonts'] : []),

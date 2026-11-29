@@ -98,9 +98,46 @@ export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
     card.style.color = $('widget-manager-text').value;
     card.style.borderColor = $('widget-manager-accent').value;
     card.style.setProperty('--conky-accent', $('widget-manager-accent').value);
-    const labels = { clock:'12:48 · Κυριακή, 29 Νοεμβρίου', cpu:'PROC / CPU 24% · ▰ ▰ ▰ ▰ ▱ ▱ ▱', temperature:'CPU 44°C · GPU 33°C (ενδεικτικά)', processes:'TOP PROCESSES · conky 0,25% · Xorg 0,17%', memory:'MEM 4,8 / 16 GB · διαθέσιμη 10 GB', disk:'STORE 128 / 512 GB · ▰ ▰ ▰ ▱', network:'NET ↓ 8,2 MB/s · ↑ 1,4 MB/s', benchmark:'SHA256 · διαθέσιμο μετά τη δοκιμή' };
+    const samples = {
+      clock: { title: 'TIME', value: '12:48', fraction: 0.8, detail: 'Κυριακή · 29 Νοε' },
+      cpu: { title: 'CPU', value: '24%', fraction: 0.24, detail: 'Επεξεργαστής' },
+      temperature: { title: 'CPU TEMP', value: '44°', fraction: 0.44, detail: 'GPU 33° · δείγμα' },
+      processes: { title: 'PROCESS', value: '12%', fraction: 0.12, detail: 'conky · Xorg · systemd' },
+      memory: { title: 'MEMORY', value: '30%', fraction: 0.30, detail: '4,8 / 16 GB' },
+      disk: { title: 'STORAGE', value: '25%', fraction: 0.25, detail: '128 / 512 GB' },
+      network: { title: 'NETWORK', value: '8.2', fraction: 0.33, detail: '↓ / ↑ 1,4 MB/s' },
+      benchmark: { title: 'SHA256 TEST', value: '—', fraction: null, detail: 'Δεν εκτελέστηκε' },
+    };
     const selected = checkedWidgets();
-    $('conky-preview-items').replaceChildren(...selected.map(id => { const row = el('p', labels[id], 'conky-preview-item'); row.style.setProperty('--conky-accent', $('widget-manager-accent').value); return row; }));
+    $('conky-preview-items').replaceChildren(...selected.map(id => {
+      const sample = samples[id];
+      const card = el('article', undefined, 'conky-gauge-card');
+      card.style.setProperty('--conky-accent', $('widget-manager-accent').value);
+      card.setAttribute('aria-label', `${sample.title}: ${sample.value}. ${sample.detail}. Ενδεικτική τιμή.`);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 100 100');
+      svg.setAttribute('role', 'img');
+      const svgTitle = document.createElementNS(svg.namespaceURI, 'title');
+      svgTitle.textContent = `${sample.title}: ${sample.value}`;
+      svg.append(svgTitle);
+      const circle = (radius, className) => {
+        const node = document.createElementNS(svg.namespaceURI, 'circle');
+        node.setAttribute('cx', '50'); node.setAttribute('cy', '50'); node.setAttribute('r', String(radius));
+        node.setAttribute('class', className);
+        svg.append(node);
+        return node;
+      };
+      circle(43, 'conky-gauge-track');
+      const progress = circle(43, 'conky-gauge-progress');
+      const circumference = 2 * Math.PI * 43;
+      progress.setAttribute('stroke-dasharray', String(circumference));
+      progress.setAttribute('stroke-dashoffset', String(sample.fraction === null ? circumference : circumference * (1 - sample.fraction)));
+      const value = document.createElementNS(svg.namespaceURI, 'text');
+      value.setAttribute('x', '50'); value.setAttribute('y', '55'); value.setAttribute('class', 'conky-gauge-value');
+      value.textContent = sample.value; svg.append(value);
+      card.append(svg, el('strong', sample.title), el('small', sample.detail));
+      return card;
+    }));
     if (!selected.length) $('conky-preview-items').append(el('p', 'Επίλεξε τουλάχιστον ένα widget.', 'studio-help'));
     const active = $('widget-manager-enabled').checked;
     const graphical = getOptions().desktop !== 'standard';

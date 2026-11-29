@@ -36,7 +36,7 @@ test('manager-only customization works with default appearance without replacing
   assert.match(files['/etc/skel/.config/conky/linux-studio.conf'], /own_window_transparent = true/);
   assert.match(files['/etc/skel/.config/conky/linux-studio.conf'], /own_window_argb_value = 173/);
   assert.match(files['/etc/skel/.config/conky/linux-studio.conf'], /own_window_colour = '102d2b'/);
-  assert.match(files['/etc/skel/.config/conky/linux-studio.conf'], /TOP PROCESSES/);
+  assert.match(files['/usr/share/linux-studio/conky-rings.lua'], /\$\{top name 1\}/);
   assert.match(files['/usr/share/linux-studio/gpu-temperature.sh'], /nvidia-smi/);
   assert.match(files['/usr/share/linux-studio/conky-manager.py'], /ConkyManager/);
   assert.match(files['/usr/share/applications/linux-studio-conky-manager.desktop'], /Linux Studio Conky Manager/);
@@ -49,11 +49,13 @@ test('manager-only customization works with default appearance without replacing
 });
 
 test('GTK, Conky and sensor package names match each supported Linux family', () => {
-  assert.deepEqual(appearancePackages('debian', 'xfce', 'default', manager), ['conky', 'python3', 'python3-gi', 'gir1.2-gtk-3.0', 'fonts-dejavu-core', 'lm-sensors']);
+  assert.deepEqual(appearancePackages('debian', 'xfce', 'default', manager), ['conky-all', 'python3', 'python3-gi', 'gir1.2-gtk-3.0', 'fonts-dejavu-core', 'lm-sensors']);
+  assert.deepEqual(appearancePackages('ubuntu', 'xfce', 'default', manager), ['conky-all', 'python3', 'python3-gi', 'gir1.2-gtk-3.0', 'fonts-dejavu-core', 'lm-sensors']);
   assert.deepEqual(appearancePackages('fedora', 'gnome', 'default', manager), ['conky', 'python3', 'gtk3', 'python3-gobject', 'dejavu-sans-fonts', 'lm_sensors']);
   assert.deepEqual(appearancePackages('arch', 'xfce', 'default', manager), ['conky', 'gtk3', 'python-gobject', 'ttf-dejavu', 'lm_sensors']);
   const themeWidgets = { ...manager, widgetManager: false, widgetManagerOnly: false };
   assert.ok(appearancePackages('debian', 'xfce', 'nord', themeWidgets).includes('lm-sensors'));
+  assert.ok(appearancePackages('debian', 'xfce', 'nord', themeWidgets).includes('conky-all'));
 });
 
 test('exported appearance themes do not preserve build-only manager separation', () => {
@@ -62,12 +64,20 @@ test('exported appearance themes do not preserve build-only manager separation',
   assert.equal(Object.hasOwn(imported.customization, 'widgetManagerOnly'), false);
 });
 
-test('generated GTK manager source includes color, alpha and process controls', () => {
+test('generated Linux widget and GTK manager render circular live-data gauges', () => {
   const source = conkyManagerSource();
-  assert.match(source, /own_window_argb_value = \{opacity\}/);
-  assert.match(source, /own_window_colour = '\{settings\['background'\]\[1:\]\}'/);
+  const rings = appearanceFiles('xfce', 'default', manager)['/usr/share/linux-studio/conky-rings.lua'];
+  const config = appearanceFiles('xfce', 'default', manager)['/etc/skel/.config/conky/linux-studio.conf'];
+  assert.match(config, /lua_draw_hook_pre = 'conky_draw_dashboard'/);
+  assert.match(config, /minimum_width = 440/);
+  assert.match(rings, /function conky_draw_dashboard\(\)/);
+  assert.match(rings, /cairo_arc\(cr, x, y, radius/);
+  assert.match(rings, /\$\{memperc\}/);
+  assert.match(rings, /\$\{fs_used_perc \/\}/);
+  assert.match(rings, /\$\{downspeedf /);
+  for (const widget of ['TIME', 'CPU', 'CPU TEMP', 'MEMORY', 'STORAGE', 'NETWORK MB/S', 'SHA256 TEST']) assert.ok(rings.includes(widget), `Missing circular gauge: ${widget}`);
+  assert.match(source, /class RingGauge\(Gtk\.DrawingArea\)/);
+  assert.match(source, /RING_TEMPLATE = /);
   assert.match(source, /stderr=subprocess\.PIPE/);
-  assert.match(source, /'temperature':/);
-  assert.match(source, /'processes':/);
   assert.match(source, /def stop_conky\(\):/);
 });
