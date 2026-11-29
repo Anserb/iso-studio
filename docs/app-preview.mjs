@@ -64,7 +64,7 @@ async function openPreview(){
     }));
     let html=files['index.html'];
     for(const name of manifest.css){let css=files[name];for(const asset of manifest.assets)css=css.replaceAll('/'+asset,files[asset]);html=html.replace(new RegExp('<link[^>]+href="/'+name.replaceAll('.','\\.')+'"[^>]*>'),()=>'<style>'+css.replace(/<\/style/gi,'<\\/style')+'</style>');}
-    html=html.replaceAll('/logo.svg?v=ls-final',files['assets/linux-studio-logo.svg']).replace(/<script[^>]+src="\/app\.mjs"[^>]*><\/script>/,'');
+    html=html.replace(/\/logo\.svg(?:\?v=[\w-]+)?/g,()=>files['assets/linux-studio-logo.svg']).replace(/<script[^>]+src="\/app\.mjs"[^>]*><\/script>/,'');
     const csp="default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src data:; base-uri 'none'; form-action 'none'";
     const scripts='<script>('+previewApi.toString()+')('+JSON.stringify(manifest.version)+')</script><script type="importmap">'+JSON.stringify({imports})+'</script><script type="module">import "desktop/app.mjs";</script>';
     frame.srcdoc=html.replace('<head>','<head><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+scripts);
