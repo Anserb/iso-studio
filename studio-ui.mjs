@@ -4,6 +4,7 @@ import { palettes } from './desktop-appearance.mjs';
 import { creationPresets } from './studio-customization.mjs';
 import { initThemeBuilder } from './theme-builder.mjs';
 import { createDesktopPreview } from './desktop-preview.mjs';
+import { conkyThemes, conkyWidgets, defaultConkyTheme } from './conky-manager.mjs';
 
 export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
   const $ = id => document.getElementById(id);
@@ -32,16 +33,35 @@ export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
     $('custom-wallpaper').replaceChildren(new Option('Χρώματα θέματος', ''), ...files.filter(file => /\.(png|jpe?g)$/i.test(file.name)).map(file => new Option(file.name, file.name)));
     $('custom-wallpaper').value = files.some(file => file.name === value) ? value : '';
   }
-  const extras = () => ({ files, ...($('custom-enabled').checked && document.querySelector('[name="desktop"]:checked')?.value !== 'standard' && document.querySelector('[name="appearance"]:checked')?.value !== 'default'
-    ? { customization: { upstreamTheme, ...(['kde','xfce','gnome'].includes(getOptions().desktop)?{panels:JSON.parse($('custom-panels').value)}:{}), panelOpacity:$('custom-panelOpacity').value,windowButtons:$('custom-windowButtons').value,blur:$('custom-blur').value==='true', taskbar: JSON.parse($('custom-taskbar').value), menuStyle: $('custom-menuStyle').value, font: $('custom-font').value, icons: $('custom-icons').value, cursor: $('custom-cursor').value, panel: $('custom-panel').value, accent: $('custom-accent').value, wallpaper: $('custom-wallpaper').value, ...Object.fromEntries(['background','surface','text','secondary','widgetSide','wallpaperPreset','wallpaperPhoto'].map(key => [key, $(`custom-${key}`).value])), fontSize: Number($('custom-fontSize').value), panelSize: Number($('custom-panelSize').value), widgets: [...$('theme-widget-list').querySelectorAll('input:checked')].map(input => input.value) } } : {}) });
+  const checkedWidgets = () => [...$('theme-widget-list').querySelectorAll('input:checked')].map(input => input.value);
+  function extras() {
+    const options = getOptions();
+    const graphics = options.desktop !== 'standard';
+    const themeEnabled = $('custom-enabled').checked && graphics && options.appearance !== 'default';
+    let customization = themeEnabled ? { upstreamTheme, ...(['kde','xfce','gnome'].includes(options.desktop)?{panels:JSON.parse($('custom-panels').value)}:{}), panelOpacity:$('custom-panelOpacity').value,windowButtons:$('custom-windowButtons').value,blur:$('custom-blur').value==='true', taskbar: JSON.parse($('custom-taskbar').value), menuStyle: $('custom-menuStyle').value, font: $('custom-font').value, icons: $('custom-icons').value, cursor: $('custom-cursor').value, panel: $('custom-panel').value, accent: $('custom-accent').value, wallpaper: $('custom-wallpaper').value, ...Object.fromEntries(['background','surface','text','secondary','widgetSide','wallpaperPreset','wallpaperPhoto'].map(key => [key, $(`custom-${key}`).value])), fontSize: Number($('custom-fontSize').value), panelSize: Number($('custom-panelSize').value), widgets: checkedWidgets() } : null;
+    if ($('widget-manager-enabled').checked) {
+      const palette = conkyThemes.find(item => item.id === $('widget-manager-theme').value) || defaultConkyTheme;
+      customization ||= { upstreamTheme:'', panelOpacity:'adaptive', windowButtons:'right', blur:true, taskbar:['launcher','tasks','spacer','tray','clock','desktop'], menuStyle:'kickoff', font:'DejaVu Sans', icons:'auto', cursor:'auto', panel:'bottom', accent:palette.accent, background:palette.background, surface:palette.background, text:palette.text, secondary:palette.background, fontSize:10, panelSize:40, wallpaper:'', wallpaperPreset:'', wallpaperPhoto:'', widgets:checkedWidgets() };
+      Object.assign(customization, { widgetManager:true, widgetManagerOnly:!themeEnabled, widgetTheme:palette.id, widgetAccent:$('widget-manager-accent').value, widgetText:$('widget-manager-text').value, widgetBackground:$('widget-manager-background').value, widgetOpacity:Number($('widget-manager-opacity').value), widgetFontSize:Number($('widget-manager-font-size').value), widgetSide:$('custom-widgetSide').value, widgets:checkedWidgets() });
+    }
+    return { files, ...(customization ? { customization } : {}) };
+  }
   function setExtras(options) {
     files = options.files || []; fileList();
     const c = options.customization; $('custom-panels').value=JSON.stringify(readPanels(c));for(const [key,fallback] of Object.entries({panelOpacity:'adaptive',windowButtons:'right',blur:true}))$('custom-'+key).value=String(c?.[key]??fallback); $('custom-taskbar').value=JSON.stringify(c?.taskbar || ['launcher','tasks','spacer','tray','clock','desktop']);$('custom-menuStyle').value=c?.menuStyle || 'kickoff'; upstreamTheme = c?.upstreamTheme || '';
-    $('custom-enabled').checked = Boolean(c);
+    $('custom-enabled').checked = Boolean(c && !c.widgetManagerOnly && (options.appearance || 'default') !== 'default');
     if (c) for (const key of ['font', 'icons', 'cursor', 'panel', 'accent', 'wallpaper', 'background', 'surface', 'text', 'secondary', 'fontSize', 'panelSize', 'widgetSide', 'wallpaperPreset', 'wallpaperPhoto']) $(`custom-${key}`).value = (key === 'wallpaperPreset' ? findWallpaper(c[key])?.id : c[key]) ?? ({fontSize:10,panelSize:40,widgetSide:'right',...palettes[options.appearance]}[key] || '');
+    $('widget-manager-enabled').checked = Boolean(c?.widgetManager ?? c?.widgets?.length);
+    const theme = conkyThemes.find(item => item.id === c?.widgetTheme) || defaultConkyTheme;
+    $('widget-manager-theme').value = theme.id;
+    $('widget-manager-accent').value = c?.widgetAccent || theme.accent;
+    $('widget-manager-text').value = c?.widgetText || theme.text;
+    $('widget-manager-background').value = c?.widgetBackground || theme.background;
+    $('widget-manager-opacity').value = c?.widgetOpacity ?? 76;
+    $('widget-manager-font-size').value = c?.widgetFontSize ?? c?.fontSize ?? 12;
     for (const input of $('theme-widget-list').querySelectorAll('input')) input.checked = Boolean(c?.widgets?.includes(input.value));
     if(c?.widgets) for(const id of c.widgets) $('theme-widget-list').append($('theme-widget-list').querySelector(`[data-widget="${id}"]`));
-    preview();
+    syncConkyThemeCards(); preview();
   }
   function download(name, object) {
     const href = URL.createObjectURL(new Blob([JSON.stringify(object, null, 2)], { type: 'application/json' }));
@@ -50,13 +70,43 @@ export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
   const configuration = () => ({ ...getOptions(), ...extras() });
   const livePreview = createDesktopPreview({ getConfiguration: configuration });
 
-  const widgetLabels = {clock:'Ρολόι / ημερομηνία',cpu:'CPU / γράφημα',memory:'Μνήμη RAM',disk:'Χώρος δίσκου',network:'Δίκτυο',benchmark:'Αποτελέσματα CPU benchmark'};
-  for(const [id,label] of Object.entries(widgetLabels)) {
+  for(const { id, name } of conkyWidgets) {
     const row=el('div',undefined,'theme-widget-row'); row.dataset.widget=id;
-    const field=el('label'); const input=el('input'); input.type='checkbox'; input.value=id; field.append(input,document.createTextNode(label));
+    const field=el('label'); const input=el('input'); input.type='checkbox'; input.value=id; field.append(input,document.createTextNode(name));
     row.append(field,button('Πάνω',()=>{if(row.previousElementSibling) row.previousElementSibling.before(row);preview();}),button('Κάτω',()=>{if(row.nextElementSibling) row.nextElementSibling.after(row);preview();})); $('theme-widget-list').append(row);
   }
   themeBuilder=initThemeBuilder({configuration,applyOptions,setExtras,preview,notice,download});
+  $('widget-manager-options').append($('custom-widgets'));
+  for (const theme of conkyThemes) {
+    $('widget-manager-theme').append(new Option(theme.name, theme.id));
+    const card = el('button', undefined, 'conky-theme-card'); card.type = 'button'; card.dataset.theme = theme.id;
+    const swatches = el('span', undefined, 'conky-theme-swatches');
+    for (const color of [theme.accent, theme.text, theme.background]) { const dot = el('i'); dot.style.backgroundColor = color; swatches.append(dot); }
+    card.append(swatches, el('strong', theme.name));
+    card.addEventListener('click', () => { $('widget-manager-theme').value = theme.id; $('widget-manager-accent').value = theme.accent; $('widget-manager-text').value = theme.text; $('widget-manager-background').value = theme.background; preview(); });
+    $('conky-theme-choices').append(card);
+  }
+  function syncConkyThemeCards() {
+    const selected = $('widget-manager-theme').value;
+    for (const card of $('conky-theme-choices').querySelectorAll('.conky-theme-card')) card.setAttribute('aria-pressed', String(card.dataset.theme === selected));
+  }
+  function updateConkyPreview() {
+    const opacity = Number($('widget-manager-opacity').value) / 100;
+    $('widget-manager-opacity-value').value = `${$('widget-manager-opacity').value}%`;
+    const card = $('conky-manager-preview');
+    card.style.backgroundColor = $('widget-manager-background').value + Math.round(opacity * 255).toString(16).padStart(2, '0');
+    card.style.color = $('widget-manager-text').value;
+    card.style.borderColor = $('widget-manager-accent').value;
+    card.style.setProperty('--conky-accent', $('widget-manager-accent').value);
+    const labels = { clock:'12:48 · Κυριακή, 29 Νοεμβρίου', cpu:'PROC / CPU 24% · ▰ ▰ ▰ ▰ ▱ ▱ ▱', temperature:'CPU 44°C · GPU 33°C (ενδεικτικά)', processes:'TOP PROCESSES · conky 0,25% · Xorg 0,17%', memory:'MEM 4,8 / 16 GB · διαθέσιμη 10 GB', disk:'STORE 128 / 512 GB · ▰ ▰ ▰ ▱', network:'NET ↓ 8,2 MB/s · ↑ 1,4 MB/s', benchmark:'SHA256 · διαθέσιμο μετά τη δοκιμή' };
+    const selected = checkedWidgets();
+    $('conky-preview-items').replaceChildren(...selected.map(id => { const row = el('p', labels[id], 'conky-preview-item'); row.style.setProperty('--conky-accent', $('widget-manager-accent').value); return row; }));
+    if (!selected.length) $('conky-preview-items').append(el('p', 'Επίλεξε τουλάχιστον ένα widget.', 'studio-help'));
+    const active = $('widget-manager-enabled').checked;
+    const graphical = getOptions().desktop !== 'standard';
+    $('widget-manager-note').textContent = !graphical && active ? 'Το επιλεγμένο ISO είναι μόνο τερματικό. Διάλεξε KDE, Xfce ή GNOME για να συμπεριλάβεις Conky.' : active ? 'Ενεργό για το ISO. Θα προστεθεί ξεχωριστή εφαρμογή Conky Manager στο μενού και η επιλεγμένη όψη θα ξεκινά κατά τη σύνδεση.' : 'Προεπισκόπηση μόνο. Ενεργοποίησε την ενσωμάτωση για να συμπεριληφθούν στο ISO.';
+    syncConkyThemeCards();
+  }
   for (const preset of creationPresets) {
     const card = button('', async () => { applyOptions({ ...getOptions(), desktop: preset.desktop, appearance: preset.appearance, apps: preset.apps }, true); setExtras({ files }); location.hash = 'desktop'; });
     card.classList.add('creation-preset'); card.append(el('strong', preset.name), el('small', preset.detail)); $('creation-presets').append(card);
@@ -77,13 +127,22 @@ export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
   }));
   function preview() {
     const eligible = document.querySelector('[name="appearance"]:checked')?.value !== 'default' && document.querySelector('[name="desktop"]:checked')?.value !== 'standard';
+    const graphics = document.querySelector('[name="desktop"]:checked')?.value !== 'standard';
+    $('widget-manager-enabled').disabled = !graphics && !$('widget-manager-enabled').checked;
     $('custom-enabled').disabled = !eligible;
     const enabled = eligible && $('custom-enabled').checked;
     $('custom-controls').disabled = !enabled;
-    $('custom-widgets').disabled = !enabled;
-    livePreview.render(); themeBuilder?.sync();
+    $('custom-widgets').disabled = !graphics || !$('widget-manager-enabled').checked;
+    livePreview.render(); themeBuilder?.sync(); updateConkyPreview();
   }
-  for (const input of document.querySelectorAll('#customization-lab input, #customization-lab select')) input.addEventListener('input', preview);
+  for (const input of document.querySelectorAll('#customization-lab input, #customization-lab select, #conky-manager input, #conky-manager select')) input.addEventListener('input', preview);
+  for (const input of document.querySelectorAll('#customization-lab input, #customization-lab select, #conky-manager input, #conky-manager select')) input.addEventListener('change', preview);
+  $('widget-manager-enabled').addEventListener('change', () => {
+    if ($('widget-manager-enabled').checked && !checkedWidgets().length) for (const id of ['clock', 'cpu', 'temperature', 'processes', 'memory', 'disk', 'network']) { const input = $('theme-widget-list').querySelector(`input[value="${id}"]`); if (input) input.checked = true; }
+    preview();
+  });
+  $('widget-manager-theme').value = defaultConkyTheme.id;
+  $('widget-manager-theme').addEventListener('change', () => { const theme = conkyThemes.find(item => item.id === $('widget-manager-theme').value) || defaultConkyTheme; $('widget-manager-accent').value = theme.accent; $('widget-manager-text').value = theme.text; $('widget-manager-background').value = theme.background; preview(); });
   $('custom-wallpaper').addEventListener('change',()=>{if($('custom-wallpaper').value){$('custom-wallpaperPreset').value='';$('custom-wallpaperPhoto').value='';preview();}});
   document.querySelector('#configuration').addEventListener('input', preview);
   $('save-profile').addEventListener('click', () => void attempt(async () => {

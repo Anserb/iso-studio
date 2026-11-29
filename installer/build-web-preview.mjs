@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const target=join(root,'docs/desktop');
-const modules=['app.mjs','catalog.mjs','app-library.mjs','linux-apps.mjs','studio-ui.mjs','studio-customization.mjs','desktop-preview.mjs','desktop-appearance.mjs','theme-builder.mjs','theme-model.mjs','taskbar-model.mjs','gnome-panels.mjs','panels-model.mjs','panel-designer.mjs','panel-preview.mjs','upstream-themes.mjs','desktop-widgets.mjs','wallpaper-library.mjs'];
+const modules=['app.mjs','catalog.mjs','app-library.mjs','linux-apps.mjs','studio-ui.mjs','studio-customization.mjs','desktop-preview.mjs','desktop-appearance.mjs','theme-builder.mjs','theme-model.mjs','taskbar-model.mjs','gnome-panels.mjs','panels-model.mjs','panel-designer.mjs','panel-preview.mjs','upstream-themes.mjs','desktop-widgets.mjs','wallpaper-library.mjs','conky-manager.mjs'];
 const css=['style.css','desktop-preview.css'];
 const assets=['assets/linux-studio-logo.svg',...['DejaVuSans','DejaVuSerif','DejaVuSansMono'].map(name=>`assets/fonts/${name}.ttf`),...['upstream-fluent-light','upstream-fluent-dark','upstream-win10-light','upstream-win10-dark','gaming-city','office-architecture','nature-alpine','space-orbit'].map(name=>`assets/wallpapers/${name}.png`)];
 const version=(await readFile(join(root,'updates.mjs'),'utf8')).match(/export const version = '([^']+)'/)[1];

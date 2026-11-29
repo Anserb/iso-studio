@@ -31,8 +31,9 @@ export function validateExtras(options) {
     if (!c || typeof c !== 'object' || Array.isArray(c)
       || !fonts.includes(c.font) || !icons.includes(c.icons) || !cursors.includes(c.cursor) || !panels.includes(c.panel)
       || !/^#[a-f\d]{6}$/i.test(c.accent) || (c.wallpaper && !names.has(c.wallpaper))) throw new Error('Μη έγκυρες ρυθμίσεις εμφάνισης.');
-    if (options.desktop === 'standard') throw new Error('Οι ρυθμίσεις εμφάνισης χρειάζονται γραφικό περιβάλλον.');
-    if ((options.appearance ?? 'default') === 'default') throw new Error('Διάλεξε θέμα για τις πρόσθετες ρυθμίσεις εμφάνισης.');
+    if (options.desktop === 'standard') throw new Error('Οι ρυθμίσεις εμφάνισης και το Conky Manager χρειάζονται γραφικό περιβάλλον.');
+    const managerOnly = c.widgetManager && (c.widgetManagerOnly || (options.appearance ?? 'default') === 'default');
+    if ((options.appearance ?? 'default') === 'default' && !managerOnly) throw new Error('Διάλεξε θέμα για τις πρόσθετες ρυθμίσεις εμφάνισης.');
     if (c.wallpaper) {
       const file = files.find(file => file.name === c.wallpaper);
       const bytes = Buffer.from(file.content, 'base64');

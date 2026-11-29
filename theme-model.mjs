@@ -3,8 +3,10 @@ import { validateTaskbar } from './taskbar-model.mjs';
 import { findUpstreamTheme } from './upstream-themes.mjs';
 import { findWallpaper, photoWallpapers } from './wallpaper-library.mjs';
 import { palettes } from './desktop-appearance.mjs';
+import { conkyThemes, conkyWidgets } from './conky-manager.mjs';
 
-export const widgetTypes = ['clock', 'cpu', 'memory', 'disk', 'network', 'benchmark'];
+export const widgetTypes = conkyWidgets.map(({ id }) => id);
+const conkyThemeIds = new Set(conkyThemes.map(({ id }) => id));
 export function validateThemeSettings(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) throw Error('Μη έγκυρο θέμα.');
   if (c.upstreamTheme !== undefined && c.upstreamTheme !== '' && !findUpstreamTheme(c.upstreamTheme)) throw Error('Άγνωστο έτοιμο θέμα.');
@@ -16,7 +18,14 @@ export function validateThemeSettings(c) {
     if (c[key] !== undefined && (!Number.isInteger(c[key]) || c[key] < min || c[key] > max)) throw Error('Μη έγκυρο μέγεθος εμφάνισης.');
   }
   if (c.widgetSide !== undefined && !['left', 'right'].includes(c.widgetSide)) throw Error('Μη έγκυρη θέση widgets.');
-  if (c.widgets !== undefined && (!Array.isArray(c.widgets) || c.widgets.length > 6 || new Set(c.widgets).size !== c.widgets.length || c.widgets.some(id => !widgetTypes.includes(id)))) throw Error('Μη έγκυρα widgets.');
+  if (c.widgets !== undefined && (!Array.isArray(c.widgets) || c.widgets.length > 8 || new Set(c.widgets).size !== c.widgets.length || c.widgets.some(id => !widgetTypes.includes(id)))) throw Error('Μη έγκυρα widgets.');
+  if (c.widgetManager !== undefined && typeof c.widgetManager !== 'boolean') throw Error('Μη έγκυρη ρύθμιση Conky Manager.');
+  if (c.widgetManagerOnly !== undefined && typeof c.widgetManagerOnly !== 'boolean') throw Error('Μη έγκυρος διαχωρισμός εμφάνισης Conky.');
+  if (c.widgetManagerOnly && !c.widgetManager) throw Error('Η αυτόνομη εμφάνιση χρειάζεται ενεργό Conky Manager.');
+  if (c.widgetManager && (!conkyThemeIds.has(c.widgetTheme) || !Array.isArray(c.widgets) || !c.widgets.length)) throw Error('Διάλεξε έγκυρη εμφάνιση Conky και τουλάχιστον ένα widget.');
+  for (const key of ['widgetAccent', 'widgetText', 'widgetBackground']) if (c[key] !== undefined && !/^#[a-f\d]{6}$/i.test(c[key])) throw Error('Χρησιμοποίησε έγκυρα χρώματα HEX για τα widgets.');
+  if (c.widgetOpacity !== undefined && (!Number.isInteger(c.widgetOpacity) || c.widgetOpacity < 10 || c.widgetOpacity > 100)) throw Error('Η διαφάνεια Conky πρέπει να είναι από 10 έως 100%.');
+  if (c.widgetFontSize !== undefined && (!Number.isInteger(c.widgetFontSize) || c.widgetFontSize < 9 || c.widgetFontSize > 24)) throw Error('Το μέγεθος γραμματοσειράς Conky πρέπει να είναι από 9 έως 24.');
   if(c.wallpaperPreset !== undefined && c.wallpaperPreset !== '' && !findWallpaper(c.wallpaperPreset)) throw Error('Άγνωστη ταπετσαρία.');
   if(c.wallpaperPhoto && !photoWallpapers.some(w=>w.id===c.wallpaperPhoto)) throw Error('Άγνωστη φωτογραφική ταπετσαρία.');
   return c;
@@ -30,7 +39,7 @@ export function parseTheme(value) {
     || !['bottom', 'top', 'dock'].includes(c.panel) || !/^#[a-f\d]{6}$/i.test(c.accent)) throw Error('Μη έγκυρες επιλογές θέματος.');
   if (c.upstreamTheme && findUpstreamTheme(c.upstreamTheme).desktop !== value.desktop) throw Error('Το έτοιμο θέμα χρειάζεται συμβατό desktop.');
   // A theme never imports commands, personal files or wallpaper paths.
-  const keys = ['panels','panelOpacity','windowButtons','blur','taskbar','menuStyle','upstreamTheme', 'font', 'icons', 'cursor', 'panel', 'accent', 'background', 'surface', 'text', 'secondary', 'fontSize', 'panelSize', 'widgetSide', 'widgets', 'wallpaperPreset', 'wallpaperPhoto'];
+  const keys = ['panels','panelOpacity','windowButtons','blur','taskbar','menuStyle','upstreamTheme', 'font', 'icons', 'cursor', 'panel', 'accent', 'background', 'surface', 'text', 'secondary', 'fontSize', 'panelSize', 'widgetSide', 'widgets', 'widgetManager', 'widgetTheme', 'widgetAccent', 'widgetText', 'widgetBackground', 'widgetOpacity', 'widgetFontSize', 'wallpaperPreset', 'wallpaperPhoto'];
   return { format: value.format, version: 1, name: value.name.trim(), desktop: value.desktop, appearance: value.appearance,
     customization: Object.fromEntries(keys.filter(key => c[key] !== undefined).map(key => [key, key === 'panels' ? cleanPanels(c[key]) : key === 'wallpaperPreset' && c[key] ? findWallpaper(c[key]).id : c[key]])) };
 }

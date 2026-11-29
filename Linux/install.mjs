@@ -7,7 +7,7 @@ import { version } from '../updates.mjs';
 const files = [
   'app.mjs', 'catalog.mjs', 'index.html', 'other-builders.mjs', 'recipe.mjs',
   'server.mjs', 'style.css', 'updates.mjs', 'wsl-build.mjs', 'desktop-appearance.mjs', 'linux-apps.mjs', 'app-library.mjs', 'app-installer.mjs',
-  'studio-customization.mjs', 'studio-ui.mjs', 'studio-store.mjs', 'studio-tools.mjs', 'auto-updates.mjs', 'desktop-preview.mjs', 'desktop-preview.css', 'theme-builder.mjs', 'theme-model.mjs', 'desktop-widgets.mjs', 'host-appearance.mjs', 'wallpaper-library.mjs', 'taskbar-model.mjs', 'gnome-panels.mjs', 'panels-model.mjs', 'panel-designer.mjs', 'panel-preview.mjs', 'upstream-themes.mjs', 'upstream-install.mjs', 'upstream-payloads.mjs', 'THIRD-PARTY-THEMES.md',
+  'studio-customization.mjs', 'studio-ui.mjs', 'studio-store.mjs', 'studio-tools.mjs', 'auto-updates.mjs', 'desktop-preview.mjs', 'desktop-preview.css', 'theme-builder.mjs', 'theme-model.mjs', 'desktop-widgets.mjs', 'conky-manager.mjs', 'host-appearance.mjs', 'wallpaper-library.mjs', 'taskbar-model.mjs', 'gnome-panels.mjs', 'panels-model.mjs', 'panel-designer.mjs', 'panel-preview.mjs', 'upstream-themes.mjs', 'upstream-install.mjs', 'upstream-payloads.mjs', 'THIRD-PARTY-THEMES.md',
   'assets/wallpapers/upstream-fluent-light.png', 'assets/wallpapers/upstream-fluent-dark.png', 'assets/wallpapers/upstream-win10-light.png', 'assets/wallpapers/upstream-win10-dark.png', 'assets/wallpapers/gaming-city.png', 'assets/wallpapers/office-architecture.png', 'assets/wallpapers/nature-alpine.png', 'assets/wallpapers/space-orbit.png',
   'assets/fonts/DejaVuSans.ttf', 'assets/fonts/DejaVuSerif.ttf', 'assets/fonts/DejaVuSansMono.ttf', 'assets/fonts/LICENSE.txt', 'assets/linux-studio-logo.svg', 'Linux/launch.mjs', 'LICENSE',
 ];

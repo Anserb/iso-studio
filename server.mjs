@@ -60,6 +60,7 @@ const assets = new Map([
   ['/linux-apps.mjs', ['linux-apps.mjs', 'text/javascript; charset=utf-8']],
   ['/app-library.mjs', ['app-library.mjs', 'text/javascript; charset=utf-8']],
   ['/desktop-widgets.mjs', ['desktop-widgets.mjs', 'text/javascript; charset=utf-8']],
+  ['/conky-manager.mjs', ['conky-manager.mjs', 'text/javascript; charset=utf-8']],
   ['/assets/wallpapers/gaming-city.png', ['assets/wallpapers/gaming-city.png', 'image/png']],
   ['/assets/wallpapers/office-architecture.png', ['assets/wallpapers/office-architecture.png', 'image/png']],
   ['/assets/wallpapers/nature-alpine.png', ['assets/wallpapers/nature-alpine.png', 'image/png']],

@@ -3,6 +3,7 @@ import { composeTaskbar } from './taskbar-model.mjs';
 import { findUpstreamTheme } from './upstream-themes.mjs';
 import { wallpaperFiles, findWallpaper } from './wallpaper-library.mjs';
 import { widgetFiles } from './desktop-widgets.mjs';
+import { defaultConkyTheme } from './conky-manager.mjs';
 // These defaults are written into the image before its first user account is created.
 export const palettes = {
   'windows-light': { dark: false, background: '#dbeafe', surface: '#f5f7fb', text: '#182334', accent: '#2563eb', secondary: '#a5c6ef' },
@@ -19,9 +20,16 @@ export const palettes = {
 };
 
 export function appearancePackages(distro, desktop, appearance, customization) {
-  if (appearance === 'default') return [];
+  const pythonPackage = distro === 'arch' ? [] : ['python3'];
+  const sensorPackages = customization?.widgets?.includes('temperature')
+    ? [distro === 'arch' || distro === 'fedora' ? 'lm_sensors' : 'lm-sensors']
+    : [];
+  const managerPackages = customization?.widgetManager
+    ? ['conky', ...pythonPackage, ...(distro === 'arch' ? ['gtk3', 'python-gobject', 'ttf-dejavu'] : distro === 'fedora' ? ['gtk3', 'python3-gobject', 'dejavu-sans-fonts'] : ['python3-gi', 'gir1.2-gtk-3.0', 'fonts-dejavu-core'])]
+    : [];
+  if (appearance === 'default') return [...new Set([...managerPackages, ...sensorPackages])];
   if (customization) return [...new Set([...appearancePackages(distro, desktop, appearance), ...panelPackages(distro,desktop,customization),
-    ...(customization.widgets?.length ? ['conky', 'python3'] : []),
+    ...(customization.widgets?.length ? ['conky', ...pythonPackage] : []), ...managerPackages, ...sensorPackages,
     ...(customization.icons !== 'auto' ? ['papirus-icon-theme'] : []),
     distro === 'arch' ? 'ttf-dejavu' : distro === 'fedora' ? 'dejavu-sans-fonts' : 'fonts-dejavu-core',
     ...(distro === 'fedora' ? ['dejavu-serif-fonts', 'dejavu-sans-mono-fonts'] : []),
@@ -270,9 +278,16 @@ button:checked, selection, row:selected { background-color: ${palette.accent}; c
 }
 
 export function appearanceFiles(desktop, appearance, customization) {
-  if (appearance === 'default') return {};
+  if (appearance === 'default') {
+    if (!customization?.widgetManager) return {};
+    if (!['xfce', 'kde', 'gnome'].includes(desktop)) throw new Error('Το Conky Manager χρειάζεται γραφικό περιβάλλον.');
+    const theme = defaultConkyTheme;
+    const palette = { ...theme, accent: customization.widgetAccent || theme.accent, text: customization.widgetText || theme.text };
+    return widgetFiles(customization, palette);
+  }
+  const desktopCustomization = customization?.widgetManagerOnly ? null : customization;
   const base = palettes[appearance];
-  const palette = base && { ...base, ...(customization ? Object.fromEntries(['accent','background','surface','text','secondary'].filter(key => customization[key]).map(key => [key,customization[key]])) : {}) };
+  const palette = base && { ...base, ...(desktopCustomization ? Object.fromEntries(['accent','background','surface','text','secondary'].filter(key => desktopCustomization[key]).map(key => [key,desktopCustomization[key]])) : {}) };
   if (!palette) throw new Error('Άγνωστο θέμα εμφάνισης.');
   const { dark } = palette;
   const generators = { xfce: xfceFiles, kde: kdeFiles, gnome: gnomeFiles };
@@ -311,13 +326,15 @@ mkdir -p "$state"
 touch "$state/appearance-applied"
 `;
   }
-  if (customization) { customize(files, desktop, dark, customization); Object.assign(files, widgetFiles(customization, palette), wallpaperFiles(customization, desktop));
-    if(findWallpaper(customization.wallpaperPreset)?.animated) {
+  if (customization) {
+    if (desktopCustomization) customize(files, desktop, dark, desktopCustomization);
+    Object.assign(files, widgetFiles(customization, palette), wallpaperFiles(desktopCustomization || customization, desktop));
+    if(findWallpaper(desktopCustomization?.wallpaperPreset)?.animated) {
       const path='/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc';
       files[path]=files[path].replace(/wallpaperplugin=org.kde.(?:color|image)/, 'wallpaperplugin=org.linuxstudio.motion');
     } }
-  if(desktop==='kde' && !customization?.upstreamTheme){const scheme=colorScheme(palette,appearance);files['/etc/skel/.config/kdeglobals']+='\n'+scheme.slice(scheme.indexOf('[Colors:'));}
-  const upstream = findUpstreamTheme(customization?.upstreamTheme);
+  if(desktop==='kde' && !desktopCustomization?.upstreamTheme){const scheme=colorScheme(palette,appearance);files['/etc/skel/.config/kdeglobals']+='\n'+scheme.slice(scheme.indexOf('[Colors:'));}
+  const upstream = findUpstreamTheme(desktopCustomization?.upstreamTheme);
   if (upstream) {
     if(upstream.desktop !== desktop) throw Error('Ασύμβατο έτοιμο θέμα.');
     // Keep the original upstream styling. Our palette must never overwrite it.
@@ -332,7 +349,7 @@ touch "$state/appearance-applied"
       files['/etc/skel/.config/kwinrc']='[org.kde.kdecoration2]\nlibrary=org.kde.kwin.aurorae\ntheme=__aurorae__svg__'+upstream.theme+'\n';
     }
   }
-  composeTaskbar(files,desktop,customization);
+  composeTaskbar(files,desktop,desktopCustomization);
   return files;
 }
 
