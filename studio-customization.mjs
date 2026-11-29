@@ -1,3 +1,5 @@
+import { findWallpaper } from './wallpaper-library.mjs';
+import { validateThemeSettings } from './theme-model.mjs';
 const fonts = ['Sans', 'DejaVu Sans', 'DejaVu Serif', 'DejaVu Sans Mono'];
 const icons = ['auto', 'Papirus', 'Papirus-Dark', 'Papirus-Light'];
 const cursors = ['auto', 'Adwaita'];
@@ -19,6 +21,8 @@ export function validateExtras(options) {
   if (total > 20 * 1024 ** 2) throw new Error('Τα προσωπικά αρχεία μπορούν να είναι έως 20 MB συνολικά.');
   const c = options.customization;
   if (c !== undefined) {
+    validateThemeSettings(c);
+    if(findWallpaper(c.wallpaperPreset)?.animated && (options.desktop !== 'kde' || options.distro === 'ubuntu')) throw Error('Η animated συλλογή χρειάζεται KDE Plasma 6 (Debian ή Fedora).');
     if (!c || typeof c !== 'object' || Array.isArray(c)
       || !fonts.includes(c.font) || !icons.includes(c.icons) || !cursors.includes(c.cursor) || !panels.includes(c.panel)
       || !/^#[a-f\d]{6}$/i.test(c.accent) || (c.wallpaper && !names.has(c.wallpaper))) throw new Error('Μη έγκυρες ρυθμίσεις εμφάνισης.');

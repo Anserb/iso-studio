@@ -49,6 +49,7 @@ Icon=linux-studio
 Terminal=false
 Categories=System;Utility;
 DESKTOP
+cp -R -- "$root/assets/wallpapers" "$tree/opt/linux-studio/app/assets/"
 cp -- "$root/assets/linux-studio-logo.svg" "$tree/usr/share/icons/hicolor/scalable/apps/linux-studio.svg"
 mkdir "$tree/DEBIAN"
 cat > "$tree/DEBIAN/control" <<CONTROL

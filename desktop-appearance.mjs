@@ -1,3 +1,5 @@
+import { wallpaperFiles, findWallpaper } from './wallpaper-library.mjs';
+import { widgetFiles } from './desktop-widgets.mjs';
 // These defaults are written into the image before its first user account is created.
 export const palettes = {
   'windows-light': { dark: false, background: '#dbeafe', surface: '#f5f7fb', text: '#182334', accent: '#2563eb', secondary: '#a5c6ef' },
@@ -16,6 +18,7 @@ export const palettes = {
 export function appearancePackages(distro, desktop, appearance, customization) {
   if (appearance === 'default') return [];
   if (customization) return [...new Set([...appearancePackages(distro, desktop, appearance),
+    ...(customization.widgets?.length ? ['conky', 'python3'] : []),
     ...(customization.icons !== 'auto' ? ['papirus-icon-theme'] : []),
     distro === 'arch' ? 'ttf-dejavu' : distro === 'fedora' ? 'dejavu-sans-fonts' : 'fonts-dejavu-core',
     ...(distro === 'fedora' ? ['dejavu-serif-fonts', 'dejavu-sans-mono-fonts'] : []),
@@ -265,7 +268,7 @@ button:checked, selection, row:selected { background-color: ${palette.accent}; c
 export function appearanceFiles(desktop, appearance, customization) {
   if (appearance === 'default') return {};
   const base = palettes[appearance];
-  const palette = base && { ...base, ...(customization ? { accent: customization.accent } : {}) };
+  const palette = base && { ...base, ...(customization ? Object.fromEntries(['accent','background','surface','text','secondary'].filter(key => customization[key]).map(key => [key,customization[key]])) : {}) };
   if (!palette) throw new Error('Άγνωστο θέμα εμφάνισης.');
   const { dark } = palette;
   const generators = { xfce: xfceFiles, kde: kdeFiles, gnome: gnomeFiles };
@@ -304,32 +307,39 @@ mkdir -p "$state"
 touch "$state/appearance-applied"
 `;
   }
-  if (customization) customize(files, desktop, dark, customization);
+  if (customization) { customize(files, desktop, dark, customization); Object.assign(files, widgetFiles(customization, palette), wallpaperFiles(customization, desktop));
+    if(findWallpaper(customization.wallpaperPreset)?.animated) {
+      const path='/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc';
+      files[path]=files[path].replace(/wallpaperplugin=org.kde.(?:color|image)/, 'wallpaperplugin=org.linuxstudio.motion');
+    } }
   return files;
 }
 
 function customize(files, desktop, dark, c) {
   const icon = c.icons === 'auto' ? null : c.icons;
-  const wallpaper = '/usr/share/backgrounds/linux-studio-wallpaper';
+  const wallpaper = c.wallpaperPreset ? '/usr/share/backgrounds/linux-studio-gallery.svg' : '/usr/share/backgrounds/linux-studio-wallpaper';
   if (desktop === 'xfce') {
     const key = '/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/';
-    files[key + 'xsettings.xml'] = files[key + 'xsettings.xml'].replace('value="Sans 10"', `value="${c.font} 10"`)
+    files[key + 'xsettings.xml'] = files[key + 'xsettings.xml'].replace('value="Sans 10"', `value="${c.font} ${c.fontSize || 10}"`)
       .replace('<property name="Gtk" type="empty">', `<property name="Gtk" type="empty">${c.cursor === 'auto' ? '' : `<property name="CursorThemeName" type="string" value="${c.cursor}"/>`}`);
     if (icon) files[key + 'xsettings.xml'] = files[key + 'xsettings.xml'].replace(/value="Papirus(?:-Dark|-Light)?"/, `value="${icon}"`);
     files[key + 'xfce4-panel.xml'] = files[key + 'xfce4-panel.xml'].replace('p=10;x=0;y=0', c.panel === 'top' ? 'p=6;x=0;y=0' : 'p=10;x=0;y=0')
+      .replace(/name="size" type="uint" value="\d+"/, `name="size" type="uint" value="${c.panelSize || 40}"`)
       .replace('name="length" type="uint" value="100"', `name="length" type="uint" value="${c.panel === 'dock' ? 65 : 100}"`);
-    if (c.wallpaper) files['/usr/local/share/linux-studio/initial-background.sh'] = files['/usr/local/share/linux-studio/initial-background.sh']
+    if (c.wallpaper || c.wallpaperPreset) files['/usr/local/share/linux-studio/initial-background.sh'] = files['/usr/local/share/linux-studio/initial-background.sh']
       .replace('-p "$base/image-style" -n -t int -s 0', '-p "$base/image-style" -n -t int -s 5')
       .replace('  base=${path%/last-image}', `  base=\${path%/last-image}\n  xfconf-query -c xfce4-desktop -p "$path" -s '${wallpaper}'`);
   }
   if (desktop === 'kde') {
     const key = '/etc/skel/.config/';
-    files[key + 'kdeglobals'] = files[key + 'kdeglobals'].replace('[General]\n', `[General]\nfont=${c.font},10,-1,5,50,0,0,0,0,0\n`);
+    files[key + 'plasmashellrc'] = `[PlasmaViews][Panel 2][Defaults]\nthickness=${c.panelSize || 40}\n`;
+    files[key + 'kdeglobals'] = files[key + 'kdeglobals'].replace('[General]\n', `[General]\nfont=${c.font},${c.fontSize || 10},-1,5,50,0,0,0,0,0\n`);
     if (icon) files[key + 'kdeglobals'] = files[key + 'kdeglobals'].replace(/Theme=breeze(?:-dark)?/, `Theme=${icon}`);
     if (c.cursor !== 'auto') files[key + 'kcminputrc'] = `[Mouse]\ncursorTheme=${c.cursor}\n`;
     files[key + 'plasma-org.kde.plasma.desktop-appletsrc'] = files[key + 'plasma-org.kde.plasma.desktop-appletsrc'].replace('location=4', `location=${c.panel === 'top' ? 3 : 4}`)
+      .replace(/thickness=\d+/, `thickness=${c.panelSize || 40}`)
       .replace('[Containments][2][General]\n', `[Containments][2][General]\n${c.panel === 'dock' ? 'alignment=1\nlengthMode=1\nminLength=800\nmaxLength=800\nfloating=true\n' : ''}`);
-    if (c.wallpaper) files[key + 'plasma-org.kde.plasma.desktop-appletsrc'] = files[key + 'plasma-org.kde.plasma.desktop-appletsrc']
+    if (c.wallpaper || c.wallpaperPreset) files[key + 'plasma-org.kde.plasma.desktop-appletsrc'] = files[key + 'plasma-org.kde.plasma.desktop-appletsrc']
       .replace('wallpaperplugin=org.kde.color', 'wallpaperplugin=org.kde.image') + `\n[Containments][1][Wallpaper][org.kde.image][General]\nImage=file://${wallpaper}\nFillMode=2\n`;
   }
   if (desktop === 'gnome') {
@@ -343,9 +353,10 @@ function customize(files, desktop, dark, c) {
       files[script] = files[script].replace(/icon-theme 'Papirus(?:-Dark|-Light)?'/, `icon-theme '${icon}'`);
     }
     const positions = JSON.stringify({ 0: c.panel === 'top' ? 'TOP' : 'BOTTOM' });
+    const sizes = JSON.stringify({ 0: c.panelSize || 40 });
     const lengths = JSON.stringify({ 0: c.panel === 'dock' ? 65 : 100 });
-    extra += `panel_settings() {\n  schema_dir=/usr/share/gnome-shell/extensions/dash-to-panel@jderose9.github.com/schemas\n  if [ -f "$schema_dir/gschemas.compiled" ]; then gsettings --schemadir "$schema_dir" set org.gnome.shell.extensions.dash-to-panel "$@"; else gsettings set org.gnome.shell.extensions.dash-to-panel "$@"; fi\n}\npanel_settings panel-positions '${positions}'\npanel_settings panel-lengths '${lengths}'\n`;
-    if (c.wallpaper) {
+    extra += `panel_settings() {\n  schema_dir=/usr/share/gnome-shell/extensions/dash-to-panel@jderose9.github.com/schemas\n  if [ -f "$schema_dir/gschemas.compiled" ]; then gsettings --schemadir "$schema_dir" set org.gnome.shell.extensions.dash-to-panel "$@"; else gsettings set org.gnome.shell.extensions.dash-to-panel "$@"; fi\n}\npanel_settings panel-positions '${positions}'\npanel_settings panel-lengths '${lengths}'\npanel_settings panel-sizes '${sizes}'\n`;
+    if (c.wallpaper || c.wallpaperPreset) {
       files[schema] = files[schema].replace(/picture-uri(?:-dark)?=''/g, match => match.replace("''", `'file://${wallpaper}'`)).replace("picture-options='none'", "picture-options='zoom'");
       files[script] = files[script].replace(/picture-uri(?:-dark)? ''/g, match => match.replace("''", `'file://${wallpaper}'`)).replace("picture-options 'none'", "picture-options 'zoom'");
     }

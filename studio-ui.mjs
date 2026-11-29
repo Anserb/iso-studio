@@ -1,8 +1,11 @@
+import { palettes } from './desktop-appearance.mjs';
 import { creationPresets } from './studio-customization.mjs';
+import { initThemeBuilder } from './theme-builder.mjs';
 import { createDesktopPreview } from './desktop-preview.mjs';
 
 export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
   const $ = id => document.getElementById(id);
+  let themeBuilder;
   let files = [], busy = false, otherBusy = false, selectedIso;
   const el = (tag, text, className) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; return node; };
   const button = (text, action, className = 'secondary') => { const node = el('button', text, className); node.type = 'button'; node.addEventListener('click', () => void attempt(action)); return node; };
@@ -28,12 +31,14 @@ export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
     $('custom-wallpaper').value = files.some(file => file.name === value) ? value : '';
   }
   const extras = () => ({ files, ...($('custom-enabled').checked && document.querySelector('[name="desktop"]:checked')?.value !== 'standard' && document.querySelector('[name="appearance"]:checked')?.value !== 'default'
-    ? { customization: { font: $('custom-font').value, icons: $('custom-icons').value, cursor: $('custom-cursor').value, panel: $('custom-panel').value, accent: $('custom-accent').value, wallpaper: $('custom-wallpaper').value } } : {}) });
+    ? { customization: { font: $('custom-font').value, icons: $('custom-icons').value, cursor: $('custom-cursor').value, panel: $('custom-panel').value, accent: $('custom-accent').value, wallpaper: $('custom-wallpaper').value, ...Object.fromEntries(['background','surface','text','secondary','widgetSide','wallpaperPreset','wallpaperPhoto'].map(key => [key, $(`custom-${key}`).value])), fontSize: Number($('custom-fontSize').value), panelSize: Number($('custom-panelSize').value), widgets: [...$('theme-widget-list').querySelectorAll('input:checked')].map(input => input.value) } } : {}) });
   function setExtras(options) {
     files = options.files || []; fileList();
     const c = options.customization;
     $('custom-enabled').checked = Boolean(c);
-    if (c) for (const key of ['font', 'icons', 'cursor', 'panel', 'accent', 'wallpaper']) $(`custom-${key}`).value = c[key] || '';
+    if (c) for (const key of ['font', 'icons', 'cursor', 'panel', 'accent', 'wallpaper', 'background', 'surface', 'text', 'secondary', 'fontSize', 'panelSize', 'widgetSide', 'wallpaperPreset', 'wallpaperPhoto']) $(`custom-${key}`).value = c[key] ?? ({fontSize:10,panelSize:40,widgetSide:'right',...palettes[options.appearance]}[key] || '');
+    for (const input of $('theme-widget-list').querySelectorAll('input')) input.checked = Boolean(c?.widgets?.includes(input.value));
+    if(c?.widgets) for(const id of c.widgets) $('theme-widget-list').append($('theme-widget-list').querySelector(`[data-widget="${id}"]`));
     preview();
   }
   function download(name, object) {
@@ -43,6 +48,13 @@ export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
   const configuration = () => ({ ...getOptions(), ...extras() });
   const livePreview = createDesktopPreview({ getConfiguration: configuration });
 
+  const widgetLabels = {clock:'Ρολόι / ημερομηνία',cpu:'CPU / γράφημα',memory:'Μνήμη RAM',disk:'Χώρος δίσκου',network:'Δίκτυο',benchmark:'Αποτελέσματα CPU benchmark'};
+  for(const [id,label] of Object.entries(widgetLabels)) {
+    const row=el('div',undefined,'theme-widget-row'); row.dataset.widget=id;
+    const field=el('label'); const input=el('input'); input.type='checkbox'; input.value=id; field.append(input,document.createTextNode(label));
+    row.append(field,button('↑',()=>{if(row.previousElementSibling) row.previousElementSibling.before(row);preview();}),button('↓',()=>{if(row.nextElementSibling) row.nextElementSibling.after(row);preview();})); $('theme-widget-list').append(row);
+  }
+  themeBuilder=initThemeBuilder({configuration,applyOptions,setExtras,preview,notice,download});
   for (const preset of creationPresets) {
     const card = button('', async () => { applyOptions({ ...getOptions(), desktop: preset.desktop, appearance: preset.appearance, apps: preset.apps }, true); setExtras({ files }); location.hash = 'desktop'; });
     card.classList.add('creation-preset'); card.append(el('strong', preset.name), el('small', preset.detail)); $('creation-presets').append(card);
@@ -66,9 +78,11 @@ export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
     $('custom-enabled').disabled = !eligible;
     const enabled = eligible && $('custom-enabled').checked;
     $('custom-controls').disabled = !enabled;
-    livePreview.render();
+    $('custom-widgets').disabled = !enabled;
+    livePreview.render(); themeBuilder?.sync();
   }
   for (const input of document.querySelectorAll('#customization-lab input, #customization-lab select')) input.addEventListener('input', preview);
+  $('custom-wallpaper').addEventListener('change',()=>{if($('custom-wallpaper').value){$('custom-wallpaperPreset').value='';$('custom-wallpaperPhoto').value='';preview();}});
   document.querySelector('#configuration').addEventListener('input', preview);
   $('save-profile').addEventListener('click', () => void attempt(async () => {
     const label = $('profile-label').value.trim();
@@ -99,6 +113,16 @@ export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
     if (!data.length) $('profile-list').append(el('p', 'Δεν έχεις αποθηκεύσει προφίλ ακόμη. Ρύθμισε το ISO σου και πάτησε «Αποθήκευση προφίλ».', 'empty-note'));
   }
 
+  async function hostTheme() {
+    try {
+      const host=await api('/api/host-appearance'); $('host-theme-system').textContent=host.platform+' / '+host.desktop; $('host-theme-state').textContent='Τρέχουσα εμφάνιση: '+(host.mode||'—'); $('host-theme-detail').textContent=host.detail;
+      const labels={theme:'Αλλαγή θέματος',wallpaper:'Ταπετσαρία',fonts:'Γραμματοσειρές',taskbar:'Γραμμή εργασιών'};
+      $('host-theme-actions').replaceChildren(...host.targets.map(target=>button(labels[target],()=>api('/api/host-appearance/open',{target}))));
+    }catch(e){$('host-theme-state').textContent=e.message;}
+  }
+  $('host-theme-refresh').addEventListener('click',()=>void hostTheme());
+  window.addEventListener('hashchange',()=>{if(location.hash==='#host-theme')void hostTheme();});
+  if(location.hash==='#host-theme')void hostTheme();
   async function preflight() {
     const button = $('preflight-check'); button.disabled = true;
     $('preflight-results').textContent = 'Έλεγχος χώρου, εργαλείων και σύνδεσης…';

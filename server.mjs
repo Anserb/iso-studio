@@ -1,3 +1,4 @@
+import { hostAppearance, openHostAppearance } from './host-appearance.mjs';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
@@ -58,6 +59,14 @@ const assets = new Map([
   ['/desktop-appearance.mjs', ['desktop-appearance.mjs', 'text/javascript; charset=utf-8']],
   ['/linux-apps.mjs', ['linux-apps.mjs', 'text/javascript; charset=utf-8']],
   ['/app-library.mjs', ['app-library.mjs', 'text/javascript; charset=utf-8']],
+  ['/desktop-widgets.mjs', ['desktop-widgets.mjs', 'text/javascript; charset=utf-8']],
+  ['/assets/wallpapers/gaming-city.png', ['assets/wallpapers/gaming-city.png', 'image/png']],
+  ['/assets/wallpapers/office-architecture.png', ['assets/wallpapers/office-architecture.png', 'image/png']],
+  ['/assets/wallpapers/nature-alpine.png', ['assets/wallpapers/nature-alpine.png', 'image/png']],
+  ['/assets/wallpapers/space-orbit.png', ['assets/wallpapers/space-orbit.png', 'image/png']],
+  ['/wallpaper-library.mjs', ['wallpaper-library.mjs', 'text/javascript; charset=utf-8']],
+  ['/theme-builder.mjs', ['theme-builder.mjs', 'text/javascript; charset=utf-8']],
+  ['/theme-model.mjs', ['theme-model.mjs', 'text/javascript; charset=utf-8']],
   ['/studio-ui.mjs', ['studio-ui.mjs', 'text/javascript; charset=utf-8']],
   ['/desktop-preview.mjs', ['desktop-preview.mjs', 'text/javascript; charset=utf-8']],
   ['/assets/fonts/DejaVuSans.ttf', ['assets/fonts/DejaVuSans.ttf', 'font/ttf']],
@@ -365,6 +374,11 @@ const server = createServer(async (request, response) => {
     if (request.method === 'POST' && path === '/api/update/check') {
       void updater.check();
       return json(response, 202, updater.info());
+    }
+    if (request.method === 'GET' && path === '/api/host-appearance') return json(response, 200, await hostAppearance());
+    if (request.method === 'POST' && path === '/api/host-appearance/open') {
+      const input = await readJson(request);
+      return json(response, 200, await openHostAppearance(input.target));
     }
     if (request.method === 'POST' && path === '/api/update/acknowledge') {
       await updater.acknowledge();

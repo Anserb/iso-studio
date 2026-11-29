@@ -7,10 +7,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ISOStudio</AssemblyName>
     <Product>Linux Studio</Product>
-    <Version>0.9.3</Version>
+    <Version>0.10.0</Version>
     <ApplicationIcon>../assets/linux-studio.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="../assets/wallpapers/*.png" Link="app/assets/wallpapers/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="../assets/linux-studio.ico" LogicalName="LinuxStudio.BrandIcon" />
     <EmbeddedResource Include="../assets/linux-studio-logo.png" LogicalName="LinuxStudio.BrandLogo" />
     <Content Include="../desktop-preview.css" Link="app/desktop-preview.css" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

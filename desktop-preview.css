@@ -80,3 +80,10 @@
 .desktop-live-preview[data-cursor="Adwaita"] .preview-cursor-layer path { fill: #151a23; stroke: white; }
 @container desktop-preview (max-width: 480px) { .preview-files-window { left: 5%; width: 88%; top: 15%; height: 65%; } .preview-settings-window { left: 34%; top: 34%; width: 62%; } .preview-file-body nav { flex-basis: 30%; } .preview-tray { display: none; } }
 @media (pointer: coarse) { .desktop-live-preview { cursor: default; } .preview-cursor-layer { display: none; } }
+.preview-widget-stack { position:absolute; top:12%; right:2%; display:grid; gap:.5rem; z-index:7; width:22%; pointer-events:none; }
+.preview-widget-stack>div { padding:.75rem; background:var(--preview-surface); color:var(--preview-text); border-left:3px solid var(--preview-accent); border-radius:.45rem; font-size:var(--preview-font-size,10px); box-shadow:0 3px 12px #0003; }
+.desktop-live-preview[data-widget-side=left] .preview-widget-stack { left:2%; right:auto; }
+.desktop-live-preview .preview-panel { min-height:var(--preview-panel-size,40px); }
+.desktop-live-preview .preview-native-window .preview-titlebar { font-size:var(--preview-font-size,10px); }
+.desktop-live-preview .preview-terminal-content { font-size:var(--preview-font-size,10px); }
+@media(prefers-reduced-motion:reduce) { .desktop-live-preview img { animation:none; } }

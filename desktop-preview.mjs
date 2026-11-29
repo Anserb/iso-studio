@@ -1,3 +1,4 @@
+import { wallpaperSvg } from './wallpaper-library.mjs';
 import { palettes } from './desktop-appearance.mjs';
 import { catalog } from './catalog.mjs';
 
@@ -21,6 +22,7 @@ export function createDesktopPreview({ getConfiguration }) {
     <section class="preview-native-window preview-terminal-window" data-preview-window="terminal" hidden aria-label="Προεπισκόπηση τερματικού"><header class="preview-titlebar"><strong>Τερματικό · δείγμα</strong><div><button type="button" data-preview-close="terminal" aria-label="Κλείσιμο τερματικού δείγματος">×</button></div></header><pre id="preview-terminal-text"></pre></section>
     <div class="preview-start-menu" id="preview-start-menu" hidden><strong>Εφαρμογές</strong><button type="button" data-preview-open="files">${icon('folder')}Αρχεία</button><button type="button" data-preview-open="settings">${icon('settings')}Ρυθμίσεις</button><button type="button" data-preview-open="terminal">${icon('terminal')}Τερματικό</button><small id="preview-session"></small></div>
     <div class="preview-panel"><button type="button" id="preview-launcher" aria-expanded="false" aria-label="Άνοιγμα μενού προεπισκόπησης">⊞ <span>Εφαρμογές</span></button><div class="preview-running-apps"><button type="button" data-preview-open="files" aria-label="Άνοιγμα αρχείων δείγματος">${icon('folder')}</button><button type="button" data-preview-open="settings" aria-label="Άνοιγμα ρυθμίσεων δείγματος">${icon('settings')}</button><button type="button" data-preview-open="terminal" aria-label="Άνοιγμα τερματικού δείγματος">${icon('terminal')}</button></div><span class="preview-panel-spacer"></span><span class="preview-tray" aria-hidden="true">◉　♪　▰</span><time>12:00</time></div>
+    <aside id="preview-widgets" class="preview-widget-stack" aria-label="Widgets — δείγματα"></aside>
     <svg class="preview-cursor-layer" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><g id="preview-pointer" hidden><path d="M0 0 0 27 7 20 13 32 18 29 12 18 23 18Z" stroke-width="2" stroke-linejoin="round"/></g></svg>`;
   const $ = selector => canvas.querySelector(selector);
   const sheet = new CSSStyleSheet();
@@ -48,7 +50,8 @@ export function createDesktopPreview({ getConfiguration }) {
   return {
     render() {
       const config = getConfiguration(), custom = config.customization;
-      const palette = palettes[config.appearance] || palettes['windows-light'];
+      const basePalette = palettes[config.appearance] || palettes['windows-light'];
+      const palette = { ...basePalette, ...Object.fromEntries(['background','surface','text','secondary'].filter(key=>custom?.[key]).map(key=>[key,custom[key]])) };
       canvas.hidden = config.desktop === 'standard';
       canvas.dataset.desktop = config.desktop; canvas.dataset.appearance = config.appearance;
       canvas.dataset.panel = custom?.panel || 'bottom';
@@ -58,11 +61,15 @@ export function createDesktopPreview({ getConfiguration }) {
       canvas.dataset.icons = icons;
       const accent = custom?.accent || palette.accent;
       const font = ({ Sans: 'Studio DejaVu Sans', 'DejaVu Sans': 'Studio DejaVu Sans', 'DejaVu Serif': 'Studio DejaVu Serif', 'DejaVu Sans Mono': 'Studio DejaVu Mono' })[custom?.font || 'Sans'];
-      variables = `--preview-bg:${palette.background};--preview-surface:${palette.surface};--preview-text:${palette.text};--preview-accent:${accent};--preview-secondary:${palette.secondary};--preview-font:'${font}';--preview-muted:${palette.dark ? '#a5b1c4' : '#526071'};--preview-line:${palette.dark ? '#ffffff24' : '#17233326'};`;
+      variables = `--preview-bg:${palette.background};--preview-surface:${palette.surface};--preview-text:${palette.text};--preview-accent:${accent};--preview-secondary:${palette.secondary};--preview-font:'${font}';--preview-font-size:${custom?.fontSize || 10}px;--preview-panel-size:${custom?.panelSize || 40}px;--preview-muted:${palette.dark ? '#a5b1c4' : '#526071'};--preview-line:${palette.dark ? '#ffffff24' : '#17233326'};`;
       styles();
+      canvas.dataset.widgetSide=custom?.widgetSide || 'right';
+      const widgetLabels={clock:'12:00 · Ρολόι',cpu:'CPU — δείγμα',memory:'RAM — δείγμα',disk:'Δίσκος — δείγμα',network:'Δίκτυο — δείγμα',benchmark:'Benchmark — δεν εκτελείται εδώ'};
+      $('#preview-widgets').replaceChildren(...(custom?.widgets||[]).map(id=>{const item=document.createElement('div');item.textContent=widgetLabels[id];return item;}));
       const wallpaper = (config.files || []).find(file => file.name === custom?.wallpaper);
-      const picture = $('#preview-wallpaper'); picture.hidden = !wallpaper;
-      if (wallpaper) picture.src = `data:image/${/\.png$/i.test(wallpaper.name) ? 'png' : 'jpeg'};base64,${wallpaper.content}`; else picture.removeAttribute('src');
+      const picture = $('#preview-wallpaper'); picture.hidden = !wallpaper && !custom?.wallpaperPreset;
+      if(custom?.wallpaperPreset) picture.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(wallpaperSvg(custom.wallpaperPreset));
+      else if (wallpaper) picture.src = `data:image/${/\.png$/i.test(wallpaper.name) ? 'png' : 'jpeg'};base64,${wallpaper.content}`; else picture.removeAttribute('src');
       const desktop = catalog.desktops.find(item => item.id === config.desktop)?.name || config.desktop;
       const theme = catalog.appearances.find(item => item.id === config.appearance)?.name || config.appearance;
       $('#preview-font').textContent = `${desktop} · ${custom?.font || 'Sans'}`;

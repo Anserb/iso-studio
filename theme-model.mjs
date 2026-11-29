@@ -1,0 +1,51 @@
+import { findWallpaper, photoWallpapers } from './wallpaper-library.mjs';
+import { palettes } from './desktop-appearance.mjs';
+
+export const widgetTypes = ['clock', 'cpu', 'memory', 'disk', 'network', 'benchmark'];
+export function validateThemeSettings(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) throw Error('Μη έγκυρο θέμα.');
+  for (const key of ['background', 'surface', 'text', 'secondary']) {
+    if (c[key] !== undefined && !/^#[a-f\d]{6}$/i.test(c[key])) throw Error('Χρησιμοποίησε έγκυρα χρώματα HEX.');
+  }
+  for (const [key, min, max] of [['fontSize', 9, 24], ['panelSize', 24, 64]]) {
+    if (c[key] !== undefined && (!Number.isInteger(c[key]) || c[key] < min || c[key] > max)) throw Error('Μη έγκυρο μέγεθος εμφάνισης.');
+  }
+  if (c.widgetSide !== undefined && !['left', 'right'].includes(c.widgetSide)) throw Error('Μη έγκυρη θέση widgets.');
+  if (c.widgets !== undefined && (!Array.isArray(c.widgets) || c.widgets.length > 6 || new Set(c.widgets).size !== c.widgets.length || c.widgets.some(id => !widgetTypes.includes(id)))) throw Error('Μη έγκυρα widgets.');
+  if(c.wallpaperPreset !== undefined && c.wallpaperPreset !== '' && !findWallpaper(c.wallpaperPreset)) throw Error('Άγνωστη ταπετσαρία.');
+  if(c.wallpaperPhoto && !photoWallpapers.some(w=>w.id===c.wallpaperPhoto)) throw Error('Άγνωστη φωτογραφική ταπετσαρία.');
+  return c;
+}
+export function parseTheme(value) {
+  if (!value || value.format !== 'linux-studio-theme' || value.version !== 1 || typeof value.name !== 'string' || !value.name.trim() || value.name.length > 80
+    || !['xfce', 'kde', 'gnome'].includes(value.desktop) || !Object.hasOwn(palettes, value.appearance)) throw Error('Δεν είναι έγκυρο θέμα Linux Studio.');
+  const c = validateThemeSettings(value.customization);
+  if (!['Sans', 'DejaVu Sans', 'DejaVu Serif', 'DejaVu Sans Mono'].includes(c.font)
+    || !['auto', 'Papirus', 'Papirus-Dark', 'Papirus-Light'].includes(c.icons) || !['auto', 'Adwaita'].includes(c.cursor)
+    || !['bottom', 'top', 'dock'].includes(c.panel) || !/^#[a-f\d]{6}$/i.test(c.accent)) throw Error('Μη έγκυρες επιλογές θέματος.');
+  // A theme never imports commands, personal files or wallpaper paths.
+  const keys = ['font', 'icons', 'cursor', 'panel', 'accent', 'background', 'surface', 'text', 'secondary', 'fontSize', 'panelSize', 'widgetSide', 'widgets', 'wallpaperPreset', 'wallpaperPhoto'];
+  return { format: value.format, version: 1, name: value.name.trim(), desktop: value.desktop, appearance: value.appearance,
+    customization: Object.fromEntries(keys.filter(key => c[key] !== undefined).map(key => [key, c[key]])) };
+}
+
+const bases = [
+  ['Windows 11 Light', 'Windows', 'kde', 'windows-light', 'bottom'],
+  ['Windows 11 Dark', 'Windows', 'kde', 'windows-dark', 'bottom'],
+  ['Windows Classic', 'Windows', 'xfce', 'graphite', 'bottom'],
+  ['Plasma Breeze', 'KDE', 'kde', 'windows-light', 'bottom'],
+  ['Plasma Night', 'KDE', 'kde', 'midnight', 'dock'],
+  ['Plasma Nord', 'KDE', 'kde', 'nord', 'top'],
+  ['GNOME Light', 'GNOME', 'gnome', 'ivory', 'top'],
+  ['GNOME Dark', 'GNOME', 'gnome', 'graphite', 'top'],
+  ['GNOME Ocean', 'GNOME', 'gnome', 'ocean', 'dock'],
+  ['Xfce Classic', 'Xfce', 'xfce', 'windows-light', 'bottom'],
+  ['Xfce Minimal', 'Xfce', 'xfce', 'graphite', 'top'],
+  ['Xfce Studio', 'Xfce', 'xfce', 'nord', 'dock'],
+  ...['kde','gnome'].flatMap(desktop=>['dracula','forest','sunset','rose','ivory','midnight','ocean','nord'].map(id=>[`${desktop === 'kde' ? 'Plasma' : 'GNOME'} ${id}`,desktop === 'kde' ? 'KDE' : 'GNOME',desktop,id,desktop === 'gnome'?'top':'bottom'])),
+  ...['dracula', 'forest', 'sunset', 'rose', 'ivory', 'midnight', 'ocean', 'nord'].map(id => [id[0].toUpperCase() + id.slice(1), 'Χρώματα', 'xfce', id, 'bottom']),
+];
+export const themePresets = bases.map(([name, family, desktop, appearance, panel], index) => ({
+  id: `base-${index}`, family, ...parseTheme({ format: 'linux-studio-theme', version: 1, name, desktop, appearance,
+    customization: { ...Object.fromEntries(Object.entries(palettes[appearance]).filter(([key]) => key !== 'dark')), font: 'DejaVu Sans', fontSize: 10, panelSize: 40, icons: 'auto', cursor: 'auto', panel, widgetSide: 'right', widgets: [] } }),
+}));
