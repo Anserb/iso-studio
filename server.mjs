@@ -375,6 +375,13 @@ const server = createServer(async (request, response) => {
       void updater.check();
       return json(response, 202, updater.info());
     }
+    if (request.method === 'GET' && path === '/api/themes') return json(response, 200, await store.themes());
+    if (request.method === 'POST' && path === '/api/themes') {
+      try {
+        const input=await readJson(request,256*1024);
+        return json(response,200,await store.saveThemes(input.themes,input.revision));
+      } catch(error) { return json(response,error.code==='THEME_CONFLICT'?409:400,{error:error.message}); }
+    }
     if (request.method === 'GET' && path === '/api/host-appearance') return json(response, 200, await hostAppearance());
     if (request.method === 'POST' && path === '/api/host-appearance/open') {
       try {

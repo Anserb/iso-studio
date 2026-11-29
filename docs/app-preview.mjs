@@ -4,7 +4,7 @@ const indicator=document.querySelector('#preview-status');
 // Demo state exists only in this sandbox. Never send install/build requests to the host.
 function previewApi(version){
   const note='Αυτή η λειτουργία χρειάζεται την εγκατεστημένη εφαρμογή.';
-  let theme='dark',enabled=false;
+  let theme='dark',enabled=false,themeLibrary=[],themeRevision=0;
   const storage=new Map(),profiles=new Map();
   Object.defineProperty(window,'localStorage',{value:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,String(value)),removeItem:key=>storage.delete(key)}});
   const nativeFetch=window.fetch.bind(window);
@@ -12,6 +12,13 @@ function previewApi(version){
     if(typeof path!=='string'||!path.startsWith('/api/'))return nativeFetch(path,options);
     const method=options.method||'GET';const body=options.body?JSON.parse(options.body):{};
     if(path==='/api/appearance'){if(method==='POST')theme=body.theme==='light'?'light':'dark';return Response.json({theme});}
+    if(path==='/api/themes') {
+      if(method==='POST'){
+        if(body.revision!==themeRevision)return Response.json({error:'Η βιβλιοθήκη άλλαξε.'},{status:409});
+        themeLibrary=body.themes;themeRevision++;
+      }
+      return Response.json({themes:themeLibrary,revision:themeRevision});
+    }
     if(path==='/api/status')return Response.json({statuses:Object.fromEntries(['debian','ubuntu','arch','fedora'].map(id=>[id,{available:false,setup:false,message:note}])),platform:'preview'});
     if(path==='/api/apps/status')return Response.json({canInstall:false,installed:[],flatpak:false,distro:'Δοκιμή στον browser',message:note});
     if(path==='/api/apps/installed')return Response.json({apps:[],canManage:false,message:note});

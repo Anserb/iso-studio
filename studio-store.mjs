@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { makeRecipe } from './recipe.mjs';
+import { parseTheme } from './theme-model.mjs';
 
 export function createStudioStore(directory) {
   let chain = Promise.resolve();
@@ -46,6 +47,16 @@ export function createStudioStore(directory) {
     return work;
   }
   return {
+    async themes() { await chain; const data=await read(); return { themes:(data.themes || []).map(parseTheme), revision:data.themeRevision || 0 }; },
+    saveThemes(themes, revision) {
+      if (!Array.isArray(themes) || themes.length > 80 || !Number.isSafeInteger(revision) || revision < 0) throw new Error('Μη έγκυρη βιβλιοθήκη θεμάτων.');
+      const checked=themes.map(parseTheme);
+      return change(data=>{
+        if ((data.themeRevision || 0) !== revision) { const error=new Error('Η βιβλιοθήκη άλλαξε σε άλλο παράθυρο. Φόρτωσέ την ξανά πριν αποθηκεύσεις.'); error.code='THEME_CONFLICT'; throw error; }
+        data.themes=checked; data.themeRevision=revision+1;
+        return { themes:checked, revision:data.themeRevision };
+      });
+    },
     async list() { await chain; return read(); },
     async profile(id) { const data = await read(); const profile = data.profiles.find(item => item.id === id); return profile && { ...profile, options: await unpack(profile.options) }; },
     async history(id) { const data = await read(); const entry = data.history.find(item => item.id === id); return entry && { ...entry, options: await unpack(entry.options) }; },

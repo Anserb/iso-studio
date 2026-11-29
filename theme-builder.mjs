@@ -18,15 +18,40 @@ export function initThemeBuilder({ configuration, applyOptions, setExtras, previ
   previewArea.append(previewTitle, scene, previewHelp);
   controls.append(...lab.childNodes);
   workspace.append(controls, previewArea); lab.append(workspace);
-  let saved = [], applySequence = 0, baseKey = '', wallpaperKey = '';
+  let saved = [], applySequence = 0, baseKey = '', wallpaperKey = '', legacyClean = true;
   try {
     const stored = JSON.parse(localStorage.getItem('linux-studio-themes-v1') || '[]');
     if (!Array.isArray(stored)) throw Error('Invalid library');
     let rejected = 0;
     saved = stored.slice(0, 80).flatMap(value => { try { return [parseTheme(value)]; } catch { rejected++; return []; } });
-    if (rejected) notice('Ορισμένα παλιά θέματα δεν μπόρεσαν να φορτωθούν. Τα υπόλοιπα διατηρήθηκαν.', true);
-  } catch { notice('Η τοπική βιβλιοθήκη δεν διαβάζεται. Το αποθηκευμένο αρχείο δεν έχει διαγραφεί.', true); }
-  function persist(next) { localStorage.setItem('linux-studio-themes-v1', JSON.stringify(next)); saved = next; renderSaved(); }
+    if (rejected) { legacyClean=false;notice('Ορισμένα παλιά θέματα δεν μπόρεσαν να φορτωθούν. Τα υπόλοιπα διατηρήθηκαν.', true); }
+  } catch { legacyClean=false;notice('Η τοπική βιβλιοθήκη δεν διαβάζεται. Το αποθηκευμένο αρχείο δεν έχει διαγραφεί.', true); }
+  let revision=0, libraryAvailable=false, libraryLoading=true;
+  async function libraryApi(data) {
+    const response=await fetch('/api/themes',data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : undefined);
+    const value=await response.json();
+    if(!response.ok) throw Error(value.error || 'Η βιβλιοθήκη δεν αποθηκεύτηκε.');
+    return value;
+  }
+  async function persist(next) {
+    if(!libraryAvailable) throw Error('Η αποθήκευση θεμάτων δεν είναι διαθέσιμη. Μπορείς να εξαγάγεις το θέμα σε αρχείο.');
+    const result=await libraryApi({themes:next,revision});
+    revision=result.revision; saved=result.themes.map(parseTheme);renderSaved();
+  }
+  const libraryReady=(async()=>{
+    try {
+      const stored=await libraryApi();revision=stored.revision;
+      const remote=stored.themes.map(parseTheme);
+      const merged=[...remote,...saved.filter(theme=>!remote.some(item=>JSON.stringify(item)===JSON.stringify(theme)))];
+      if(merged.length>80)throw Error('Η παλιά και η νέα βιβλιοθήκη ξεπερνούν τα 80 θέματα. Εξήγαγε πρώτα τα παλιά θέματα.');
+      saved=merged; libraryAvailable=true;
+      if(merged.length!==remote.length)await persist(merged);
+      if(legacyClean)try{localStorage.removeItem('linux-studio-themes-v1');}catch{}
+    } catch(error) { libraryAvailable=false;notice(error.message,true); }
+    finally { libraryLoading=false;$('theme-save').disabled=!libraryAvailable;$('theme-import').disabled=!libraryAvailable;renderSaved(); }
+  })();
+  $('theme-save').disabled=true;$('theme-import').disabled=true;
+  $('saved-themes').before(action('Ανανέωση βιβλιοθήκης',async()=>{await libraryReady;const result=await libraryApi();saved=result.themes.map(parseTheme);revision=result.revision;libraryAvailable=true;$('theme-save').disabled=false;$('theme-import').disabled=false;renderSaved();notice('Η βιβλιοθήκη ανανεώθηκε.');}));
   function supported(desktop) { const distro = catalog.distros.find(d => d.id === configuration().distro); return !distro.desktops || distro.desktops.includes(desktop); }
   async function apply(theme) {
     const sequence = ++applySequence;
@@ -57,7 +82,7 @@ export function initThemeBuilder({ configuration, applyOptions, setExtras, previ
   }
   function renderSaved() {
     $('saved-themes').replaceChildren();
-    if (!saved.length) $('saved-themes').append(node('p', 'Τα δικά σου θέματα θα εμφανίζονται εδώ. Η βιβλιοθήκη μένει σε αυτόν τον υπολογιστή.', 'studio-help'));
+    if (!saved.length) $('saved-themes').append(node('p', libraryLoading ? 'Φόρτωση θεμάτων…' : libraryAvailable ? 'Τα δικά σου θέματα θα εμφανίζονται εδώ. Αποθηκεύονται στον φάκελο δεδομένων της εφαρμογής.' : 'Η βιβλιοθήκη δεν φορτώθηκε. Η εξαγωγή του τρέχοντος θέματος παραμένει διαθέσιμη.', 'studio-help'));
     saved.forEach((theme, index) => {
       const row = node('article', null, 'studio-card'); row.append(node('h3', theme.name), node('p', `${theme.desktop} · ${theme.appearance}`, 'studio-help'));
       const actions = node('div', null, 'studio-actions');
@@ -78,9 +103,9 @@ export function initThemeBuilder({ configuration, applyOptions, setExtras, previ
     if (!$('theme-bases').children.length) $('theme-bases').append(node('p', 'Δεν βρέθηκαν βάσεις με αυτά τα φίλτρα.', 'empty-note'));
   }
   $('theme-search').addEventListener('input', renderBases); $('theme-family').addEventListener('change', renderBases);
-  $('theme-save').addEventListener('click', () => { try { const theme = currentTheme(); if (saved.length >= 80) throw Error('Εξήγαγε ή διέγραψε ένα από τα 80 θέματα πριν προσθέσεις άλλο.'); persist([...saved, theme]); notice(`Αποθηκεύτηκε το «${theme.name}» ως ξεχωριστό θέμα.`); } catch (e) { notice(e.message, true); } });
+  $('theme-save').addEventListener('click', async () => { try { await libraryReady;const theme = currentTheme(); if (saved.length >= 80) throw Error('Εξήγαγε ή διέγραψε ένα από τα 80 θέματα πριν προσθέσεις άλλο.'); await persist([...saved, theme]); notice(`Αποθηκεύτηκε το «${theme.name}».`); } catch (e) { notice(e.message, true); } });
   $('theme-export').addEventListener('click', () => { try { download('linux-studio-theme.json', currentTheme()); } catch (e) { notice(e.message, true); } });
-  $('theme-import').addEventListener('change', async () => { try { const file = $('theme-import').files[0]; if (!file) return; if (file.size > 65536) throw Error('Το αρχείο θέματος είναι πολύ μεγάλο.'); const theme = parseTheme(JSON.parse(await file.text())); if (saved.length >= 80) throw Error('Η βιβλιοθήκη είναι γεμάτη.'); persist([...saved, theme]); notice('Το θέμα εισήχθη στη βιβλιοθήκη. Πάτησε Επεξεργασία για να το εφαρμόσεις.'); } catch (e) { notice(e.message, true); } finally { $('theme-import').value = ''; } });
+  $('theme-import').addEventListener('change', async () => { try { await libraryReady;const file = $('theme-import').files[0]; if (!file) return; if (file.size > 65536) throw Error('Το αρχείο θέματος είναι πολύ μεγάλο.'); const theme = parseTheme(JSON.parse(await file.text())); if (saved.length >= 80) throw Error('Η βιβλιοθήκη είναι γεμάτη.'); await persist([...saved, theme]); notice('Το θέμα εισήχθη στη βιβλιοθήκη. Πάτησε Επεξεργασία για να το εφαρμόσεις.'); } catch (e) { notice(e.message, true); } finally { $('theme-import').value = ''; } });
   const wallpaperSelect=$('custom-wallpaperPreset'); wallpaperSelect.append(...wallpapers.map(w=>new Option(w.name+(w.animated?' · Animated':''),w.id)));
   function renderWallpapers(){
     const c=configuration(); const animatedAllowed=c.desktop==='kde' && c.distro!=='ubuntu';

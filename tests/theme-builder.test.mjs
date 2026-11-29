@@ -7,6 +7,10 @@ import { makeRecipe } from '../recipe.mjs';
 import { catalog, choicesFor } from '../catalog.mjs';
 import { validateExtras } from '../studio-customization.mjs';
 import { findWallpaper } from '../wallpaper-library.mjs';
+import { createStudioStore } from '../studio-store.mjs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 test('imported themes reject shell/config injection and keep only supported fields', () => {
   const theme = themePresets[0];
@@ -66,4 +70,22 @@ test('0.10.0 wallpaper IDs still load and export as canonical IDs', () => {
     }
   }
   assert.equal(findWallpaper('gaming-13'),undefined);
+});
+
+test('theme library survives a new server store and rejects stale updates',async()=>{
+  const prefix=join(tmpdir(),'studio-theme-store-');
+  const directory=await mkdtemp(prefix);
+  try {
+    const first=createStudioStore(directory);
+    assert.deepEqual(await first.themes(),{themes:[],revision:0});
+    const results=await Promise.allSettled([first.saveThemes([themePresets[0]],0),first.saveThemes([themePresets[1]],0)]);
+    assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+    assert.equal(results.find(r=>r.status==='rejected').reason.code,'THEME_CONFLICT');
+    const second=createStudioStore(directory);
+    const stored=await second.themes();assert.equal(stored.revision,1);assert.equal(stored.themes[0].name,themePresets[0].name);
+    await second.saveThemes([...stored.themes,themePresets[2]],stored.revision);
+    assert.equal((await createStudioStore(directory).themes()).themes.length,2);
+    assert.throws(()=>second.saveThemes([{...themePresets[0],customization:{...themePresets[0].customization,accent:'invalid'}}],2));
+    assert.equal((await second.themes()).themes.length,2);
+  } finally { if(!directory.startsWith(prefix))throw Error('Unexpected test directory');await rm(directory,{recursive:true,force:true}); }
 });
