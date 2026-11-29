@@ -68,12 +68,12 @@ export function createDesktopPreview({ getConfiguration }) {
       $('#preview-widgets').replaceChildren(...(custom?.widgets||[]).map(id=>{const item=document.createElement('div');item.textContent=widgetLabels[id];return item;}));
       const wallpaper = (config.files || []).find(file => file.name === custom?.wallpaper);
       const picture = $('#preview-wallpaper'); picture.hidden = !wallpaper && !custom?.wallpaperPreset;
-      if(custom?.wallpaperPreset) picture.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(wallpaperSvg(custom.wallpaperPreset));
+      if(custom?.wallpaperPreset) picture.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(wallpaperSvg(custom.wallpaperPreset, !matchMedia('(prefers-reduced-motion: reduce)').matches));
       else if (wallpaper) picture.src = `data:image/${/\.png$/i.test(wallpaper.name) ? 'png' : 'jpeg'};base64,${wallpaper.content}`; else picture.removeAttribute('src');
       const desktop = catalog.desktops.find(item => item.id === config.desktop)?.name || config.desktop;
       const theme = catalog.appearances.find(item => item.id === config.appearance)?.name || config.appearance;
       $('#preview-font').textContent = `${desktop} · ${custom?.font || 'Sans'}`;
-      $('#preview-font-name').textContent = custom?.font || 'Sans'; $('#preview-icon-name').textContent = icons;
+      $('#preview-font-name').textContent = `${custom?.font || 'Sans'} · ${custom?.fontSize || 10} pt`; $('#preview-icon-name').textContent = icons;
       $('#preview-session').textContent = `${desktop} · ${theme}`;
       $('#preview-terminal-text').textContent = `user@${config.name || 'my-linux'}:~$\n\n${desktop}\n${theme}\n\nΤο δικό σου Linux.\nΠροεπισκόπηση εμφάνισης — χωρίς εκτέλεση εντολών.`;
       canvas.setAttribute('aria-label', `Ζωντανή προεπισκόπηση ${desktop}, ${theme}, ${custom?.font || 'Sans'}`);

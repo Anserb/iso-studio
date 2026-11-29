@@ -14,21 +14,21 @@
   <aside class="sidebar" aria-label="Linux Studio">
     <a class="brand" href="#overview"><img class="brand-logo" src="/logo.svg?v=ls-final" alt=""><strong>Linux Studio</strong></a>
     <nav class="side-nav" aria-label="Ενότητες">
-      <a href="#overview"><span aria-hidden="true">⌂</span> Επισκόπηση</a>
-      <a href="#system" data-wizard-link><span aria-hidden="true">◉</span> Εργαστήριο ISO</a>
-      <a href="#theme-builder"><span aria-hidden="true">✦</span> Build your own theme</a>
-      <a href="#linux-apps"><span aria-hidden="true">⊞</span> Εφαρμογές Linux</a>
-      <a href="#my-apps"><span aria-hidden="true">▣</span> Οι εφαρμογές μου</a>
-      <a href="#profiles"><span aria-hidden="true">◇</span> Τα προφίλ μου</a>
-      <a href="#host-theme"><span aria-hidden="true">◐</span> Θέμα υπολογιστή</a>
-      <a href="#history"><span aria-hidden="true">↶</span> Ιστορικό</a>
-      <a href="#tools"><span aria-hidden="true">◫</span> Δοκιμή και USB</a>
-      <a href="#updates-center"><span aria-hidden="true">↻</span> Ενημερώσεις</a>
-      <a href="#build-result" id="log-nav" hidden><span aria-hidden="true">≡</span> Καταγραφή</a>
+      <a href="#overview"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9"/></svg> Επισκόπηση</a>
+      <a href="#system" data-wizard-link><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v11H4zM8 21h8M12 16v5"/></svg> Εργαστήριο ISO</a>
+      <a href="#theme-builder"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 20 4-1L20 7l-3-3L5 16zM14 7l3 3"/></svg> Build your own theme</a>
+      <a href="#linux-apps"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg> Εφαρμογές Linux</a>
+      <a href="#my-apps"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 22h8M8 9h8M8 13h5"/></svg> Οι εφαρμογές μου</a>
+      <a href="#profiles"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z"/></svg> Τα προφίλ μου</a>
+      <a href="#host-theme"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v13H3zM8 21h8M12 17v4"/></svg> Θέμα υπολογιστή</a>
+      <a href="#history"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></svg> Ιστορικό</a>
+      <a href="#tools"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8v6h3v5h-6v7h-2v-7H5V9h3z"/></svg> Δοκιμή και USB</a>
+      <a href="#updates-center"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 8a8 8 0 0 0-14-3L3 8M3 3v5h5M4 16a8 8 0 0 0 14 3l3-3M21 21v-5h-5"/></svg> Ενημερώσεις</a>
+      <a href="#build-result" id="log-nav" hidden><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/></svg> Καταγραφή</a>
       <a href="https://linuxstudio.pvgaming.uk/guide" target="_blank" rel="noopener"><span aria-hidden="true">↗</span> Οδηγός</a>
     </nav>
     <div class="sidebar-footer">
-      <span class="version">Linux Studio v0.10.0 · Windows / Linux</span>
+      <span class="version">Linux Studio v0.10.1 · Windows / Linux</span>
       <div class="theme-picker" role="group" aria-label="Θέμα εφαρμογής">
         <button type="button" data-theme-choice="dark" aria-pressed="true">Σκούρο</button>
         <button type="button" data-theme-choice="light" aria-pressed="false">Φωτεινό</button>
@@ -50,11 +50,11 @@
     <p id="studio-notice" class="studio-notice" role="status" hidden></p>
     <section id="host-theme" data-studio-page hidden aria-labelledby="host-theme-title"><header class="intro"><div><span class="library-eyebrow">Ο ΥΠΟΛΟΓΙΣΤΗΣ ΣΟΥ</span><h1 id="host-theme-title">Θέμα υπολογιστή</h1><p>Διαχειρίσου το τρέχον θέμα του πραγματικού σου συστήματος με ένα κλικ.</p></div><button type="button" id="host-theme-refresh" class="secondary">Ανανέωση</button></header><div class="panel"><h2 id="host-theme-system">Ανίχνευση συστήματος…</h2><p id="host-theme-state" role="status"></p><p id="host-theme-detail" class="studio-help"></p><div id="host-theme-actions" class="studio-actions"></div><p class="studio-help">Τα κουμπιά ανοίγουν τις εγγενείς ρυθμίσεις, όπου βλέπεις και εφαρμόζεις τα θέματα του συστήματος. Δεν εφαρμόζεται αυτόματα το προφίλ ISO στον υπολογιστή σου.</p></div></section>
     <section id="theme-builder" data-studio-page hidden aria-labelledby="theme-builder-title">
-      <header class="intro"><div><span class="library-eyebrow">DESIGN YOUR DESKTOP</span><h1 id="theme-builder-title">Build your own theme</h1><p>Χτίσε το δικό σου desktop, ένα στοιχείο τη φορά. Διάλεξε βάση, άλλαξε χρώματα και διάταξη και κράτησε κάθε σχέδιο ως ξεχωριστό θέμα.</p></div></header>
+      <header class="intro"><div><span class="library-eyebrow">Εμφάνιση ISO</span><h1 id="theme-builder-title">Build your own theme</h1><p>Επίλεξε μια βάση, ρύθμισε την εμφάνιση και δες το αποτέλεσμα πριν δημιουργήσεις το ISO.</p></div></header>
       <p id="theme-active" class="studio-notice" role="status"></p>
-      <section class="panel"><h2>01 / Διάλεξε αφετηρία</h2><p class="studio-help">Πρωτότυπες διατάξεις εμπνευσμένες από Windows, KDE, GNOME και Xfce. Δεν εγκαθιστούν Windows ή εξωτερικά branded themes.</p><div class="field-grid"><label>Αναζήτηση<input id="theme-search" type="search" placeholder="Windows, Plasma, Nord…"></label><label>Οικογένεια<select id="theme-family"><option value="">Όλες οι βάσεις</option><option>Windows</option><option>KDE</option><option>GNOME</option><option>Xfce</option><option>Χρώματα</option></select></label></div><div id="theme-bases" class="theme-bases"></div></section>
-      <section class="panel"><h2>02 / Σχεδίασε κάθε λεπτομέρεια</h2><div class="field-grid"><label>Desktop<select id="theme-desktop"></select></label><label>Παλέτα βάσης<select id="theme-palette"></select></label></div><div id="theme-editor"></div><h3>Wallpapers / 76 επιλογές</h3><p class="studio-help">48 στατικά γραφικά, 24 animated σχέδια και 4 φωτογραφικού ύφους εικόνες AI, διαθέσιμα offline. Οι animated επιλογές ενεργοποιούνται σε KDE Plasma 6 (Debian/Fedora). Μπορείς επίσης να προσθέσεις προσωπικές φωτογραφίες PNG/JPEG.</p><div class="field-grid"><label>Κατηγορία<select id="wallpaper-category"><option value="">Όλες</option><option>Gaming</option><option>Office</option><option>Nature</option><option>Space</option><option>Abstract</option><option>Ocean</option></select></label><label>Κίνηση<select id="wallpaper-motion"><option value="">Όλες</option><option value="static">Στατικές</option><option value="animated">Animated</option></select></label></div><div id="wallpaper-gallery" class="wallpaper-gallery"></div><p class="studio-help">Τα widgets χρησιμοποιούν Conky στο ISO και χρειάζονται X11 ή διαθέσιμο XWayland. Σε καθαρό Wayland και ανάλογα με τον compositor η εμφάνιση/τοποθέτηση μπορεί να διαφέρει. Οι ενδείξεις στην προεπισκόπηση είναι δείγματα. Το benchmark εκτελείται μόνο όταν το ανοίξεις στο Linux.</p></section>
-      <section class="panel"><h2>03 / Κράτησε το δικό σου θέμα</h2><label>Όνομα θέματος<input id="theme-name" maxlength="80" value="Το δικό μου desktop"></label><div class="studio-actions"><button type="button" id="theme-save" class="primary">Αποθήκευση ως νέο θέμα</button><button type="button" id="theme-export" class="secondary">Εξαγωγή JSON</button><label class="secondary file-upload">Εισαγωγή θέματος<input id="theme-import" type="file" accept=".json,application/json"></label><a href="#summary" class="secondary">Συνέχεια στη δημιουργία ISO →</a></div><p class="studio-help">Τα θέματα αποθηκεύονται τοπικά. Εξήγαγε JSON για αντίγραφο. Η προσωπική ταπετσαρία διατηρείται στο πλήρες προφίλ ISO, όχι στο μικρό αρχείο θέματος.</p><div id="saved-themes" class="studio-grid"></div></section>
+      <section class="panel"><details id="theme-base-browser" open><summary>Βάσεις θεμάτων</summary><p class="studio-help">Πρωτότυπες διατάξεις εμπνευσμένες από Windows, KDE, GNOME και Xfce. Δεν εγκαθιστούν Windows ή εξωτερικά branded themes.</p><div class="field-grid"><label>Αναζήτηση<input id="theme-search" type="search" placeholder="Windows, Plasma, Nord…"></label><label>Οικογένεια<select id="theme-family"><option value="">Όλες οι βάσεις</option><option>Windows</option><option>KDE</option><option>GNOME</option><option>Xfce</option><option>Χρώματα</option></select></label></div><div id="theme-bases" class="theme-bases"></div></details></section>
+      <section class="panel"><h2>Επεξεργασία</h2><div class="field-grid"><label>Desktop<select id="theme-desktop"></select></label><label>Παλέτα βάσης<select id="theme-palette"></select></label></div><div id="theme-editor"></div><h3>Ταπετσαρίες</h3><p class="studio-help">Σχέδια, εικόνες και κινούμενες ταπετσαρίες, διαθέσιμα χωρίς σύνδεση. Οι animated επιλογές ενεργοποιούνται σε KDE Plasma 6 (Debian/Fedora). Μπορείς επίσης να προσθέσεις προσωπικές φωτογραφίες PNG/JPEG.</p><div class="field-grid"><label>Κατηγορία<select id="wallpaper-category"><option value="">Όλες</option><option>Gaming</option><option>Office</option><option>Nature</option><option>Space</option><option>Abstract</option><option>Ocean</option></select></label><label>Κίνηση<select id="wallpaper-motion"><option value="">Όλες</option><option value="static">Στατικές</option><option value="animated">Animated</option></select></label></div><div id="wallpaper-gallery" class="wallpaper-gallery"></div><p class="studio-help">Τα widgets χρησιμοποιούν Conky στο ISO και χρειάζονται X11 ή διαθέσιμο XWayland. Σε καθαρό Wayland και ανάλογα με τον compositor η εμφάνιση/τοποθέτηση μπορεί να διαφέρει. Οι ενδείξεις στην προεπισκόπηση είναι δείγματα. Το benchmark εκτελείται μόνο όταν το ανοίξεις στο Linux.</p></section>
+      <section class="panel"><h2>Τα θέματα που αποθήκευσες</h2><label>Όνομα θέματος<input id="theme-name" maxlength="80" value="Το δικό μου desktop"></label><div class="studio-actions"><button type="button" id="theme-save" class="primary">Αποθήκευση ως νέο θέμα</button><button type="button" id="theme-export" class="secondary">Εξαγωγή JSON</button><label class="secondary file-upload">Εισαγωγή θέματος<input id="theme-import" type="file" accept=".json,application/json"></label><a href="#summary" class="secondary">Συνέχεια στη δημιουργία ISO →</a></div><p class="studio-help">Τα θέματα αποθηκεύονται τοπικά. Εξήγαγε JSON για αντίγραφο. Η προσωπική ταπετσαρία διατηρείται στο πλήρες προφίλ ISO, όχι στο μικρό αρχείο θέματος.</p><div id="saved-themes" class="studio-grid"></div></section>
     </section>
     <section id="my-apps" data-studio-page hidden aria-labelledby="my-apps-title"><header class="intro"><div><span class="library-eyebrow">ΤΟ ΣΥΣΤΗΜΑ ΣΟΥ</span><h1 id="my-apps-title">Οι εφαρμογές μου</h1><p>Άνοιγμα, ενημέρωση και απεγκατάσταση των εγκατεστημένων εκδόσεων Flatpak.</p></div><button class="secondary" id="managed-refresh" type="button">Ανανέωση ↻</button></header><div id="managed-apps" class="studio-grid"></div></section>
     <section id="profiles" data-studio-page hidden aria-labelledby="profiles-title"><header class="intro"><div><span class="library-eyebrow">ΔΗΜΙΟΥΡΓΗΣΕ / ΚΡΑΤΗΣΕ / ΜΟΙΡΑΣΟΥ</span><h1 id="profiles-title">Τα προφίλ μου</h1><p>Αποθήκευσε τις επιλογές και τα αρχεία του ISO σου. Εξήγαγε ένα προφίλ και συνέχισε σε άλλο υπολογιστή.</p></div><label class="secondary file-upload">Εισαγωγή προφίλ<input type="file" id="import-profile" accept="application/json,.json"></label></header><div id="profile-list" class="studio-grid"></div></section>
@@ -65,18 +65,18 @@
     <section id="overview" aria-labelledby="overview-title" hidden>
       <header class="overview-hero">
         <div class="hero-content">
-          <h1 id="overview-title">Το δικό σου Linux.</h1>
+          <h1 id="overview-title">Ετοίμασε το επόμενο Linux σου.</h1>
           <p>Διάλεξε διανομή, kernel και desktop και φτιάξε τη δική σου εικόνα Linux Live.</p>
           <a class="primary" href="#system">Ρύθμιση ISO <span aria-hidden="true">→</span></a>
         </div>
-        <div class="hero-terminal" aria-hidden="true"><div><i></i><i></i><i></i></div><b>linux-studio</b><span>› distribution</span><span>› kernel</span><span>› desktop</span><span>› live image.iso</span></div>
+        <ol class="overview-steps"><li>Διανομή και kernel</li><li>Εμφάνιση και εφαρμογές</li><li>Έλεγχος και δημιουργία ISO</li></ol>
       </header>
       <h2 class="overview-heading">Ξεκίνα με μια διανομή</h2>
       <div class="overview-grid" id="quick-distros"></div>
     </section>
     <section id="linux-apps" aria-labelledby="library-title" hidden>
       <header class="library-hero">
-        <div><span class="library-eyebrow">LINUX STUDIO / APPS</span><h1 id="library-title">Ο κόσμος σου.<br><span>Οι εφαρμογές σου.</span></h1><p>Ανακάλυψε εργαλεία για δουλειά, παιχνίδι και δημιουργία. Πάτησε Install και άφησε τη λήψη και την εγκατάσταση στο Linux Studio.</p><div class="library-badges"><span>Debian / Ubuntu</span><span>Fedora</span><span>Arch</span><span>openSUSE</span><span>Linux + Flatpak</span></div></div>
+        <div><span class="library-eyebrow">LINUX STUDIO / APPS</span><h1 id="library-title">Εφαρμογές Linux</h1><p>Βρες εφαρμογές και εγκατάστησέ τες στο Linux του υπολογιστή σου, χωρίς να φύγεις από το Linux Studio.</p><div class="library-badges"><span>Debian / Ubuntu</span><span>Fedora</span><span>Arch</span><span>openSUSE</span><span>Linux + Flatpak</span></div></div>
         <div class="library-hero-art" aria-hidden="true"><span>PLAY</span><span>CREATE</span><span>WORK</span><strong>apps<span>for your Linux.</span></strong><i>↓ INSTALL / ENJOY</i></div>
       </header>
       <div class="library-host"><div><strong id="library-host-title">Ο υπολογιστής σου</strong><p id="library-host-status" role="status">Ελέγχεται η δυνατότητα εγκατάστασης…</p></div><button type="button" class="secondary" id="library-refresh">Επανέλεγχος ↻</button></div>

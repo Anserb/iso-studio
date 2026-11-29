@@ -12,6 +12,7 @@
   function apply() {
     root.dataset.theme = theme === 'system' ? (dark.matches ? 'dark' : 'light') : theme;
     root.dataset.accent = accent;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',root.dataset.theme==='light'?'#f5f6f5':'#12171b');
   }
 
   apply();
@@ -19,6 +20,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const themeInput = document.getElementById('site-theme');
     const accentInput = document.getElementById('site-accent');
+    if(!themeInput || !accentInput) return;
     themeInput.value = theme;
     accentInput.value = accent;
     function update() {

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12171b">
+  <meta name="description" content="Δοκίμασε το περιβάλλον του Linux Studio πριν την εγκατάσταση.">
+  <title>Εφαρμογή — Linux Studio</title>
+  <link rel="canonical" href="https://linuxstudio.pvgaming.uk/app">
+  <link rel="icon" type="image/svg+xml" href="/linux-studio-logo.svg">
+  <link rel="stylesheet" href="/style.css?v=pages">
+  <script src="/studio.js?v=pages" defer></script>
+  <script type="module" src="/app-preview.mjs"></script>
+  <script src="/appearance.js"></script>
+  <link rel="stylesheet" href="/identity.css?v=2">
+</head>
+<body>
+
+  <header class="site-header"><div class="wrap site-header-inner"><a class="site-brand" href="/" aria-label="Linux Studio, αρχική"><img src="/linux-studio-logo.svg" alt="" width="38" height="38">Linux Studio</a><button class="site-menu" type="button" aria-expanded="false" aria-controls="site-navigation">Μενού</button><nav id="site-navigation" class="site-nav" aria-label="Κύρια πλοήγηση"><a href="/">Αρχική</a><a href="/features">Δυνατότητες</a><a href="/distributions">Διανομές</a><a href="/app" aria-current="page">Δοκιμή</a><a href="/guide">Οδηγός</a><a href="/download">Λήψεις</a><a href="/support">Υποστήριξη</a></nav><details class="site-appearance"><summary>Εμφάνιση</summary><div><label>Θέμα<select id="site-theme"><option value="dark">Σκούρο</option><option value="light">Φωτεινό</option><option value="system">Του συστήματος</option></select></label><label>Χρώμα<select id="site-accent"><option value="green">Πράσινο</option><option value="blue">Μπλε</option><option value="copper">Χάλκινο</option></select></label></div></details></div></header>
+  <main class="site-main">
+    <section class="section wrap" id="app">
+      <div class="section-title reveal"><p class="eyebrow">Προεπισκόπηση</p><h1>Δοκίμασε το Linux Studio.</h1><p>Δοκίμασε τις διανομές, τα έξι βήματα του Εργαστηρίου ISO και τη Βιβλιοθήκη εφαρμογών. Για δημιουργία ISO ή εγκατάσταση πακέτων, <a class="preview-link" href="/download">κατέβασε την εφαρμογή</a>.</p></div>
+      <div class="app-preview live-preview reveal">
+        <div class="terminal-bar"><span class="dots" aria-hidden="true">● ● ●</span><span>Linux Studio / Εργαστήριο ISO</span><span>DEMO</span></div>
+        <p class="preview-status" id="preview-status" role="status">Φόρτωση δοκιμαστικού περιβάλλοντος…</p>
+        <p class="preview-note">Αυτή είναι δοκιμή του περιβάλλοντος. Οι ρυθμίσεις εδώ είναι προσωρινές. Δημιουργία ISO, εγκατάσταση εφαρμογών και εγγραφή USB γίνονται μόνο στην εγκατεστημένη εφαρμογή.</p><iframe id="desktop-preview" class="desktop-preview" title="Διαδραστική προεπισκόπηση Linux Studio" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads" hidden></iframe>
+        <noscript><p class="preview-status">Ενεργοποίησε τη JavaScript για να δοκιμάσεις την εφαρμογή εδώ.</p></noscript>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap site-footer"><span>Linux Studio · Λογισμικό ανοιχτού κώδικα</span><div><a href="/account">Λογαριασμός</a><a href="/support">Επικοινωνία</a><a href="https://github.com/Anserb/iso-studio">GitHub</a></div></footer>
+</body>
+</html>

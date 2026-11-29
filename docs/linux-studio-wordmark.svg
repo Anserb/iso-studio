@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="360" viewBox="0 0 1500 360" role="img" aria-labelledby="title desc">
+  <title id="title">Linux Studio</title>
+  <desc id="desc">Linux Studio wordmark with the blue and turquoise LS app mark.</desc>
+  <defs>
+	<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#273A58"/><stop offset="1" stop-color="#1B2A43"/></linearGradient>
+	<linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#69A4DF"/><stop offset="1" stop-color="#2B77B7"/></linearGradient>
+	<linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#70BEB8"/><stop offset="1" stop-color="#2BC0A6"/></linearGradient>
+  </defs>
+  <g transform="translate(24 24)">
+	<rect x="8" y="8" width="304" height="304" rx="76" fill="url(#tile)" stroke="#7B91A6" stroke-width="4"/>
+	<path d="M92 104H132V238C132 258 148 274 168 274H218V314H164C124 314 92 282 92 242Z" fill="url(#blue)"/>
+	<path d="M168 104H276V144H198V172H276V212H198V240L276 278V318H236V298L168 258V218L236 258V212H168Z" fill="url(#teal)"/>
+  </g>
+  <text x="390" y="220" fill="#162033" font-family="Segoe UI, Arial, sans-serif" font-size="132" font-weight="720" letter-spacing="-5">Linux Studio</text>
+  <rect x="394" y="260" width="184" height="12" rx="6" fill="#39BFAA"/>
+</svg>

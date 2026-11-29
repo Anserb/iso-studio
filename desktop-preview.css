@@ -87,3 +87,7 @@
 .desktop-live-preview .preview-native-window .preview-titlebar { font-size:var(--preview-font-size,10px); }
 .desktop-live-preview .preview-terminal-content { font-size:var(--preview-font-size,10px); }
 @media(prefers-reduced-motion:reduce) { .desktop-live-preview img { animation:none; } }
+.preview-native-window { font-size:var(--preview-font-size,10px); }
+.preview-settings-body,.preview-file-body,.preview-terminal-window pre { font-size:inherit; }
+.preview-settings-body { background:var(--preview-surface); color:var(--preview-text); }
+.preview-widget-stack { max-height:76%; overflow:hidden; }

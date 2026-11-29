@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071512">
+  <meta name="theme-color" content="#12171b">
   <meta name="description" content="Συμβατές διανομές Linux, λήψεις και Live ISO.">
   <title>Διανομές — Linux Studio</title>
   <link rel="canonical" href="https://linuxstudio.pvgaming.uk/distributions">
@@ -11,21 +11,12 @@
   <link rel="stylesheet" href="/style.css?v=pages">
   <script src="/studio.js?v=pages" defer></script>
   <script src="/distributions.js" defer></script>
+  <script src="/appearance.js"></script>
+  <link rel="stylesheet" href="/identity.css?v=2">
 </head>
 <body>
-  <canvas id="terrain" aria-hidden="true"></canvas>
-  <header class="top wrap">
-    <a class="brand" href="/" aria-label="Linux Studio, αρχική"><img class="mark" src="/linux-studio-logo.svg" alt=""> Linux<span>Studio</span></a>
-    <nav aria-label="Κύρια πλοήγηση">
-      <a href="/">Αρχική</a>
-      <a href="/app">Εφαρμογή</a>
-      <a href="/distributions" aria-current="page">Διανομές</a>
-      <a href="/demo">Demo</a>
-      <a href="/download">Λήψεις</a>
-      <a href="/support">Υποστήριξη</a>
-    </nav>
-    <button id="motion" class="motion" type="button" aria-pressed="false">Παύση κίνησης</button>
-  </header>
+
+  <header class="site-header"><div class="wrap site-header-inner"><a class="site-brand" href="/" aria-label="Linux Studio, αρχική"><img src="/linux-studio-logo.svg" alt="" width="38" height="38">Linux Studio</a><button class="site-menu" type="button" aria-expanded="false" aria-controls="site-navigation">Μενού</button><nav id="site-navigation" class="site-nav" aria-label="Κύρια πλοήγηση"><a href="/">Αρχική</a><a href="/features">Δυνατότητες</a><a href="/distributions" aria-current="page">Διανομές</a><a href="/app">Δοκιμή</a><a href="/guide">Οδηγός</a><a href="/download">Λήψεις</a><a href="/support">Υποστήριξη</a></nav><details class="site-appearance"><summary>Εμφάνιση</summary><div><label>Θέμα<select id="site-theme"><option value="dark">Σκούρο</option><option value="light">Φωτεινό</option><option value="system">Του συστήματος</option></select></label><label>Χρώμα<select id="site-accent"><option value="green">Πράσινο</option><option value="blue">Μπλε</option><option value="copper">Χάλκινο</option></select></label></div></details></div></header>
   <main class="site-main">
     <div class="wrap">
     <section class="distro-intro">
@@ -71,6 +62,6 @@
     </section>
     </div>
   </main>
-  <footer class="wrap"><span>Linux Studio</span><div><a href="/account">Λογαριασμός</a><a href="/guide">Οδηγός</a><a href="https://github.com/Anserb/iso-studio">GitHub ↗</a></div></footer>
+  <footer class="wrap site-footer"><span>Linux Studio · Λογισμικό ανοιχτού κώδικα</span><div><a href="/account">Λογαριασμός</a><a href="/support">Επικοινωνία</a><a href="https://github.com/Anserb/iso-studio">GitHub</a></div></footer>
 </body>
 </html>

@@ -3,7 +3,9 @@
   "private": true,
   "scripts": {
     "deploy": "wrangler deploy --config wrangler.jsonc",
-    "check": "wrangler deploy --config wrangler.jsonc --dry-run"
+    "check": "wrangler deploy --config wrangler.jsonc --dry-run",
+    "predeploy": "node ../installer/build-web-preview.mjs",
+    "precheck": "node ../installer/build-web-preview.mjs"
   },
   "devDependencies": {
     "wrangler": "4.169.0"

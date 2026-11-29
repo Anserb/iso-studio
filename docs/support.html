@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12171b">
+  <meta name="description" content="Στείλε μήνυμα στην ομάδα του Linux Studio.">
+  <title>Υποστήριξη — Linux Studio</title>
+  <link rel="canonical" href="https://linuxstudio.pvgaming.uk/support">
+  <link rel="icon" type="image/svg+xml" href="/linux-studio-logo.svg">
+  <link rel="stylesheet" href="/style.css?v=pages">
+  <script src="/studio.js?v=pages" defer></script>
+  <script src="/support-form.js" defer></script>
+  <script src="/appearance.js"></script>
+  <link rel="stylesheet" href="/identity.css?v=2">
+</head>
+<body>
+
+  <header class="site-header"><div class="wrap site-header-inner"><a class="site-brand" href="/" aria-label="Linux Studio, αρχική"><img src="/linux-studio-logo.svg" alt="" width="38" height="38">Linux Studio</a><button class="site-menu" type="button" aria-expanded="false" aria-controls="site-navigation">Μενού</button><nav id="site-navigation" class="site-nav" aria-label="Κύρια πλοήγηση"><a href="/">Αρχική</a><a href="/features">Δυνατότητες</a><a href="/distributions">Διανομές</a><a href="/app">Δοκιμή</a><a href="/guide">Οδηγός</a><a href="/download">Λήψεις</a><a href="/support" aria-current="page">Υποστήριξη</a></nav><details class="site-appearance"><summary>Εμφάνιση</summary><div><label>Θέμα<select id="site-theme"><option value="dark">Σκούρο</option><option value="light">Φωτεινό</option><option value="system">Του συστήματος</option></select></label><label>Χρώμα<select id="site-accent"><option value="green">Πράσινο</option><option value="blue">Μπλε</option><option value="copper">Χάλκινο</option></select></label></div></details></div></header>
+  <main class="site-main">
+    <section class="section wrap" id="support">
+      <div class="section-title reveal"><p class="eyebrow">/ SUPPORT</p><h1>Χρειάζεσαι βοήθεια;</h1><p>Στείλε μας την ερώτησή σου ή περιέγραψε τι συνέβη. Για πρόβλημα στο build, συμπερίλαβε τη διανομή, την έκδοση της εφαρμογής και τις σχετικές γραμμές της καταγραφής.</p></div>
+      <form class="support-form reveal" id="support-form" action="/api/support" method="post">
+        <div><label for="support-topic">Θέμα</label><select id="support-topic" name="topic"><option>Πρόβλημα δημιουργίας ISO</option><option>Εγκατάσταση ή ενημέρωση</option><option>Πρόταση δυνατότητας</option><option>Γενική ερώτηση</option></select></div>
+        <div><label for="support-system">Λειτουργικό ή διανομή (προαιρετικό)</label><input id="support-system" name="system" placeholder="π.χ. Windows 11 ή Debian 13" maxlength="120"></div>
+        <div class="support-wide"><label for="support-reply">Το email σου (προαιρετικό, αν θέλεις απάντηση)</label><input id="support-reply" name="reply" type="email" autocomplete="email" maxlength="254"></div>
+        <div class="support-wide"><label for="support-message">Μήνυμα</label><textarea id="support-message" name="message" rows="5" required maxlength="1200" placeholder="Ποιο βήμα δοκίμασες και τι εμφανίστηκε;"></textarea></div>
+        <div class="support-wide"><button class="primary" type="submit">Αποστολή μηνύματος</button><p class="support-hint" id="support-status" role="status"></p></div>
+      </form>
+    </section>
+    <section class="section wrap" id="faq">
+      <div class="section-title reveal"><p class="eyebrow">/ ΣΥΧΝΕΣ ΕΡΩΤΗΣΕΙΣ</p><h2>Πριν ξεκινήσεις.</h2></div>
+      <div class="faq reveal">
+        <details><summary>Τι μπορώ να κάνω με το τελικό ISO;</summary><p>Μπορείς να το ανοίξεις σε εικονική μηχανή ή να το γράψεις σε USB για εκκίνηση. Το προφίλ Debian προσφέρει και επιλογή συμπερίληψης του Debian Installer.</p></details>
+        <details><summary>Μπορώ να εγκαταστήσω εφαρμογές στο Linux που ήδη έχω;</summary><p>Στο Linux, η ξεχωριστή βιβλιοθήκη εφαρμογών χρησιμοποιεί Flatpak και Flathub. Μπορείς να αναζητήσεις εφαρμογές ανά κατηγορία και να εγκαταστήσεις πολλές μαζί.</p></details>
+        <details><summary>Το online demo δημιουργεί αρχείο ISO;</summary><p>Εδώ μπορείς να δοκιμάσεις τους συνδυασμούς και να αντιγράψεις τη σύνοψη. Για να δημιουργήσεις το αρχείο, κατέβασε και άνοιξε το Linux Studio στον υπολογιστή σου.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap site-footer"><span>Linux Studio · Λογισμικό ανοιχτού κώδικα</span><div><a href="/account">Λογαριασμός</a><a href="/support">Επικοινωνία</a><a href="https://github.com/Anserb/iso-studio">GitHub</a></div></footer>
+</body>
+</html>

@@ -377,8 +377,10 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === 'GET' && path === '/api/host-appearance') return json(response, 200, await hostAppearance());
     if (request.method === 'POST' && path === '/api/host-appearance/open') {
-      const input = await readJson(request);
-      return json(response, 200, await openHostAppearance(input.target));
+      try {
+        const input = await readJson(request);
+        return json(response, 200, await openHostAppearance(input.target));
+      } catch(error) { return json(response, 400, {error:error.message}); }
     }
     if (request.method === 'POST' && path === '/api/update/acknowledge') {
       await updater.acknowledge();

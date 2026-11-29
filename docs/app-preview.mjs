@@ -1,101 +1,67 @@
-const frame = document.querySelector('#desktop-preview');
-const indicator = document.querySelector('#preview-status');
-const repository = 'https://api.github.com/repos/Anserb/iso-studio';
-const raw = 'https://raw.githubusercontent.com/Anserb/iso-studio/';
-const fileNames = ['index.html', 'style.css', 'app.mjs', 'catalog.mjs', 'app-library.mjs', 'linux-apps.mjs'];
+const frame=document.querySelector('#desktop-preview');
+const indicator=document.querySelector('#preview-status');
 
-async function loadFiles(base, signal) {
-  const files = await Promise.all(fileNames.map(async name => {
-    const response = await fetch(base + name, { signal });
-    if (!response.ok) throw new Error('Could not load ' + name);
-    return [name, await response.text()];
-  }));
-  return Object.fromEntries(files);
-}
-
-async function latestRelease() {
-  const signal = AbortSignal.timeout(6500);
-  const response = await fetch(repository + '/releases/latest', { cache: 'no-cache', signal });
-  if (!response.ok) throw new Error('Release metadata unavailable');
-  const { tag_name: tag } = await response.json();
-  if (!/^v?\d+\.\d+\.\d+[-.a-zA-Z0-9]*$/.test(tag)) throw new Error('Unexpected release tag');
-  return { tag, files: await loadFiles(raw + encodeURIComponent(tag) + '/', signal) };
-}
-
-// Keep the desktop UI's local API contract inside the sandboxed preview.
-function previewApi() {
-  const note = 'Για αυτή τη λειτουργία, άνοιξε το Linux Studio στον υπολογιστή σου.';
-  let theme = 'dark';
-  window.fetch = async (path, options = {}) => {
-    const method = options.method ?? 'GET';
-    if (path === '/api/appearance') {
-      if (method === 'POST') {
-        theme = JSON.parse(options.body).theme === 'light' ? 'light' : 'dark';
-      }
-      return Response.json({ theme });
+// Demo state exists only in this sandbox. Never send install/build requests to the host.
+function previewApi(version){
+  const note='Αυτή η λειτουργία χρειάζεται την εγκατεστημένη εφαρμογή.';
+  let theme='dark',enabled=false;
+  const storage=new Map(),profiles=new Map();
+  Object.defineProperty(window,'localStorage',{value:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,String(value)),removeItem:key=>storage.delete(key)}});
+  const nativeFetch=window.fetch.bind(window);
+  window.fetch=async(path,options={})=>{
+    if(typeof path!=='string'||!path.startsWith('/api/'))return nativeFetch(path,options);
+    const method=options.method||'GET';const body=options.body?JSON.parse(options.body):{};
+    if(path==='/api/appearance'){if(method==='POST')theme=body.theme==='light'?'light':'dark';return Response.json({theme});}
+    if(path==='/api/status')return Response.json({statuses:Object.fromEntries(['debian','ubuntu','arch','fedora'].map(id=>[id,{available:false,setup:false,message:note}])),platform:'preview'});
+    if(path==='/api/apps/status')return Response.json({canInstall:false,installed:[],flatpak:false,distro:'Δοκιμή στον browser',message:note});
+    if(path==='/api/apps/installed')return Response.json({apps:[],canManage:false,message:note});
+    if(path==='/api/history')return Response.json([]);
+    if(path==='/api/profiles'){
+      if(method==='POST'){const id=crypto.randomUUID();const profile={id,label:body.label,options:body.options,updatedAt:new Date().toISOString()};profiles.set(id,profile);return Response.json(profile);}
+      return Response.json([...profiles.values()]);
     }
-    if (path === '/api/status' && method === 'GET') {
-      const statuses = Object.fromEntries(['debian', 'ubuntu', 'arch', 'fedora'].map(id => [
-        id, { available: false, setup: false, message: note },
-      ]));
-      return Response.json({ statuses });
-    }
-    if (path === '/api/apps/status' && method === 'GET') {
-      return Response.json({ canInstall: false, installed: [], distro: 'Προεπισκόπηση εφαρμογών Linux', message: note });
-    }
-    if (path === '/api/update' && method === 'GET' || path === '/api/update/check' && method === 'POST') {
-      return Response.json({ status: 'current', canInstall: false });
-    }
-    return Response.json({ error: note }, { status: 403 });
+    if(path==='/api/profiles/delete'){profiles.delete(body.id);return Response.json({ok:true});}
+    if(path.startsWith('/api/profiles/'))return profiles.has(path.split('/').pop())?Response.json(profiles.get(path.split('/').pop())):Response.json({error:'Το προφίλ δεν βρέθηκε.'},{status:404});
+    if(path==='/api/update/settings'){if(method==='POST')enabled=Boolean(body.enabled);return Response.json({enabled,intervalSeconds:60,lastCheck:null});}
+    if(['/api/update','/api/update/check','/api/update/acknowledge'].includes(path))return Response.json({current:version,status:'current',canInstall:false});
+    if(path==='/api/host-appearance')return Response.json({platform:'Browser',desktop:'Προεπισκόπηση',targets:[],detail:note});
+    if(path==='/api/usb')return Response.json({available:false,disks:[],message:note});
+    if(path==='/api/vm')return Response.json({available:false,maxMemory:0,message:note});
+    if(path==='/api/preflight')return Response.json({checks:[{name:'Δοκιμαστικό περιβάλλον',state:'warning',detail:note}]});
+    return Response.json({error:note},{status:403});
   };
-  // A fragment in srcdoc otherwise resolves against the embedding page's URL.
-  document.addEventListener('click', event => {
-    const link = event.target.closest('a[href^="#"]');
-    if (!link) return;
-    event.preventDefault();
-    location.hash = link.getAttribute('href');
-  });
+  document.addEventListener('click',event=>{const a=event.target.closest('a[href^="#"]');if(a){event.preventDefault();location.hash=a.getAttribute('href');}});
 }
 
-function makeDocument(files) {
-  const { 'index.html': html, 'style.css': css, ...modules } = files;
-  const styleTag = /<link\b[^>]*href="\/style\.css"[^>]*>/;
-  const moduleTag = /<script\b[^>]*src="\/app\.mjs"[^>]*><\/script>/;
-  if (!styleTag.test(html) || !moduleTag.test(html) || !/<head>/i.test(html)) {
-    throw new Error('Unsupported desktop preview layout');
-  }
-  const imports = Object.fromEntries(Object.entries(modules).map(([name, source]) => {
-    const rewritten = source.replace(/(\bfrom\s*['"])\.\/([\w.-]+\.mjs)(['"])/g, (match, start, dependency, end) => {
-      if (!Object.hasOwn(modules, dependency)) throw new Error('New desktop dependency: ' + dependency);
-      return start + 'desktop/' + dependency + end;
-    });
-    return ['desktop/' + name, 'data:text/javascript;charset=utf-8,' + encodeURIComponent(rewritten)];
-  }));
-  const policy = "default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
-  const scripts = '<script>(' + previewApi.toString() + ')()</script>'
-    + '<script type="importmap">' + JSON.stringify({ imports }) + '</script>'
-    + '<script type="module">import "desktop/app.mjs";</script>';
-  return html
-    .replace(/<head>/i, head => head + '<meta http-equiv="Content-Security-Policy" content="' + policy + '">')
-    .replace(styleTag, () => '<style>' + css.replace(/<\/style/gi, '<\\/style') + '</style>')
-    .replace(moduleTag, () => scripts);
+async function openPreview(){
+  try{
+    const base='/desktop/';
+    const manifestResponse=await fetch(base+'manifest.json',{signal:AbortSignal.timeout(10000)});
+    if(!manifestResponse.ok)throw Error('Manifest unavailable');
+    const manifest=await manifestResponse.json();
+    const names=['index.html',...manifest.modules,...manifest.css,...manifest.assets];
+    if(names.some(name=>!/^[a-zA-Z0-9_./-]+$/.test(name)||name.split('/').includes('..')))throw Error('Invalid preview manifest');
+    const files=Object.fromEntries(await Promise.all(names.map(async name=>{
+      const response=await fetch(base+name,{signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('Missing '+name);
+      if(manifest.assets.includes(name)){
+        const bytes=new Uint8Array(await response.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+        const mime=name.endsWith('.ttf')?'font/ttf':name.endsWith('.svg')?'image/svg+xml':'image/png';
+        return [name,`data:${mime};base64,${btoa(binary)}`];
+      }
+      return [name,await response.text()];
+    })));
+    const imports=Object.fromEntries(manifest.modules.map(name=>{
+      let source=files[name].replace(/(\bfrom\s*['"])\.\/([\w.-]+\.mjs)(['"])/g,(_,start,dep,end)=>{if(!manifest.modules.includes(dep))throw Error('Missing module '+dep);return start+'desktop/'+dep+end;});
+      for(const asset of manifest.assets)source=source.replaceAll('/'+asset,files[asset]);
+      return ['desktop/'+name,'data:text/javascript;charset=utf-8,'+encodeURIComponent(source)];
+    }));
+    let html=files['index.html'];
+    for(const name of manifest.css){let css=files[name];for(const asset of manifest.assets)css=css.replaceAll('/'+asset,files[asset]);html=html.replace(new RegExp('<link[^>]+href="/'+name.replaceAll('.','\\.')+'"[^>]*>'),()=>'<style>'+css.replace(/<\/style/gi,'<\\/style')+'</style>');}
+    html=html.replaceAll('/logo.svg?v=ls-final',files['assets/linux-studio-logo.svg']).replace(/<script[^>]+src="\/app\.mjs"[^>]*><\/script>/,'');
+    const csp="default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src data:; base-uri 'none'; form-action 'none'";
+    const scripts='<script>('+previewApi.toString()+')('+JSON.stringify(manifest.version)+')</script><script type="importmap">'+JSON.stringify({imports})+'</script><script type="module">import "desktop/app.mjs";</script>';
+    frame.srcdoc=html.replace('<head>','<head><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+scripts);
+    frame.hidden=false;indicator.textContent='Δοκιμαστική προεπισκόπηση · '+manifest.version;
+  }catch{indicator.textContent='Η προεπισκόπηση δεν φορτώθηκε. Μπορείς να κατεβάσεις την εφαρμογή ή να δοκιμάσεις ξανά.';}
 }
-
-async function openPreview() {
-  try {
-    const { tag, files } = await latestRelease();
-    frame.srcdoc = makeDocument(files);
-    indicator.textContent = 'Έκδοση ' + tag + ' · Από την τελευταία σταθερή έκδοση στο GitHub';
-  } catch {
-    try {
-      frame.srcdoc = makeDocument(await loadFiles('./desktop/', AbortSignal.timeout(6500)));
-      indicator.textContent = 'Ενσωματωμένη έκδοση · Ο συγχρονισμός με το GitHub δεν είναι διαθέσιμος αυτή τη στιγμή';
-    } catch {
-      indicator.textContent = 'Η προεπισκόπηση δεν φορτώθηκε. Δοκίμασε να ανανεώσεις τη σελίδα.';
-      return;
-    }
-  }
-  frame.hidden = false;
-}
-
 void openPreview();

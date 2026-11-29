@@ -1,5 +1,6 @@
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
+import { access } from 'node:fs/promises';
 const run = promisify(execFile);
 
 export async function hostAppearance() {
@@ -18,9 +19,21 @@ export async function hostAppearance() {
   try {
     if (desktop === 'GNOME') mode = (await run('gsettings', ['get','org.gnome.desktop.interface','color-scheme'], { timeout: 5000 })).stdout.trim();
     if (desktop === 'Xfce') mode = (await run('xfconf-query', ['-c','xsettings','-p','/Net/ThemeName'], { timeout: 5000 })).stdout.trim();
-    if (desktop === 'KDE Plasma') mode = (await run('kreadconfig6', ['--file','kdeglobals','--group','General','--key','ColorScheme'], { timeout: 5000 })).stdout.trim();
+    if (desktop === 'KDE Plasma') {
+      for (const executable of ['kreadconfig6','kreadconfig5']) {
+        try { mode = (await run(executable, ['--file','kdeglobals','--group','General','--key','ColorScheme'], { timeout: 5000 })).stdout.trim(); break; } catch { }
+      }
+    }
   } catch { }
-  return { platform:'Linux', desktop, mode, targets: desktop === 'Άγνωστο desktop' ? [] : desktop === 'GNOME' ? ['theme','wallpaper'] : ['theme','wallpaper','fonts','taskbar'], detail: 'Οι πραγματικές ρυθμίσεις ανοίγουν στον διαχειριστή εμφάνισης του desktop σου. Η δημιουργία θεμάτων ISO γίνεται στο Build your own theme.' };
+  let targets = desktop === 'Άγνωστο desktop' ? [] : desktop === 'GNOME' ? ['theme','wallpaper'] : ['theme','wallpaper','fonts','taskbar'];
+  if (desktop === 'KDE Plasma') {
+    targets = ['theme','fonts'];
+    const paths = ['/usr/lib/x86_64-linux-gnu/qt6/plugins/plasma/kcms/systemsettings/kcm_wallpaper.so','/usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_wallpaper.so'];
+    if ((await Promise.all(paths.map(path=>access(path).then(()=>true,()=>false)))).some(Boolean)) targets.push('wallpaper');
+  }
+  return { platform:'Linux', desktop, mode, targets, detail: desktop === 'KDE Plasma'
+    ? 'Οι ρυθμίσεις ανοίγουν στο KDE. Για τη γραμμή εργασιών ή την ταπετσαρία, μπορείς επίσης να κάνεις δεξί κλικ στο αντίστοιχο σημείο του desktop. Τα θέματα ISO παραμένουν ξεχωριστά.'
+    : 'Οι ρυθμίσεις ανοίγουν στον διαχειριστή εμφάνισης του συστήματος. Τα θέματα που ετοιμάζεις για το ISO παραμένουν ξεχωριστά.' };
 }
 export async function openHostAppearance(target) {
   const host = await hostAppearance();

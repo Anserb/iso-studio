@@ -14,28 +14,11 @@
     });
   </script>
   <link rel="icon" type="image/svg+xml" href="./linux-studio-logo.svg">
+  <script src="/studio.js" defer></script>
+  <link rel="stylesheet" href="/identity.css?v=2">
 </head>
 <body>
-  <header class="masthead">
-    <div class="frame bar">
-      <a class="wordmark" href="./"><img class="mark" src="./linux-studio-logo.svg" alt="">Linux Studio</a>
-      <nav aria-label="Κύρια πλοήγηση">
-        <a href="./">Αρχική</a>
-        <a href="./features.html">Δυνατότητες</a>
-        <a href="./guide.html">Οδηγός</a>
-        <a href="./download.html">Λήψη</a>
-        <a href="./faq.html">Ερωτήσεις</a>
-        <a href="./account.html" aria-current="page">Λογαριασμός</a>
-      </nav>
-      <details class="appearance">
-        <summary>Εμφάνιση</summary>
-        <div class="appearance-panel">
-          <label>Θέμα<select id="site-theme"><option value="system">Σύστημα</option><option value="light">Ανοιχτό</option><option value="dark">Σκούρο</option></select></label>
-          <label>Χρώμα<select id="site-accent"><option value="green">Λάιμ</option><option value="copper">Χάλκινο</option><option value="blue">Μπλε</option></select></label>
-        </div>
-      </details>
-    </div>
-  </header>
+  <header class="site-header"><div class="wrap site-header-inner"><a class="site-brand" href="/" aria-label="Linux Studio, αρχική"><img src="/linux-studio-logo.svg" alt="" width="38" height="38">Linux Studio</a><button class="site-menu" type="button" aria-expanded="false" aria-controls="site-navigation">Μενού</button><nav id="site-navigation" class="site-nav" aria-label="Κύρια πλοήγηση"><a href="/">Αρχική</a><a href="/features">Δυνατότητες</a><a href="/distributions">Διανομές</a><a href="/app">Δοκιμή</a><a href="/guide">Οδηγός</a><a href="/download">Λήψεις</a><a href="/support">Υποστήριξη</a></nav><details class="site-appearance"><summary>Εμφάνιση</summary><div><label>Θέμα<select id="site-theme"><option value="dark">Σκούρο</option><option value="light">Φωτεινό</option><option value="system">Του συστήματος</option></select></label><label>Χρώμα<select id="site-accent"><option value="green">Πράσινο</option><option value="blue">Μπλε</option><option value="copper">Χάλκινο</option></select></label></div></details></div></header>
   <main>
     <section class="frame account-layout end-panel">
       <div class="account-intro"><h1>Ο λογαριασμός σου.</h1><p>Μπορείς να χρησιμοποιήσεις το ίδιο email και τον ίδιο κωδικό με το WinCraft. Η αλλαγή ονόματος εμφανίζεται και στα δύο sites.</p><a href="./download.html">Πήγαινε στις λήψεις →</a></div>
@@ -75,11 +58,6 @@
       </div>
     </section>
   </main>
-  <footer>
-    <div class="frame bar">
-      <a class="wordmark" href="./"><img class="mark" src="./linux-studio-logo.svg" alt="">Linux Studio</a>
-      <div class="footer-links"><a href="https://github.com/Anserb/iso-studio">GitHub ↗</a><a href="https://github.com/Anserb/iso-studio/blob/main/LICENSE">Άδεια MIT</a><a href="https://wincraft.pvgaming.uk/">WinCraft για Windows ↗</a></div>
-    </div>
-  </footer>
+  <footer class="wrap site-footer"><span>Linux Studio · Λογισμικό ανοιχτού κώδικα</span><div><a href="/account">Λογαριασμός</a><a href="/support">Επικοινωνία</a><a href="https://github.com/Anserb/iso-studio">GitHub</a></div></footer>
 </body>
 </html>

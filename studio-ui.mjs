@@ -1,3 +1,4 @@
+import { findWallpaper } from './wallpaper-library.mjs';
 import { palettes } from './desktop-appearance.mjs';
 import { creationPresets } from './studio-customization.mjs';
 import { initThemeBuilder } from './theme-builder.mjs';
@@ -36,7 +37,7 @@ export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
     files = options.files || []; fileList();
     const c = options.customization;
     $('custom-enabled').checked = Boolean(c);
-    if (c) for (const key of ['font', 'icons', 'cursor', 'panel', 'accent', 'wallpaper', 'background', 'surface', 'text', 'secondary', 'fontSize', 'panelSize', 'widgetSide', 'wallpaperPreset', 'wallpaperPhoto']) $(`custom-${key}`).value = c[key] ?? ({fontSize:10,panelSize:40,widgetSide:'right',...palettes[options.appearance]}[key] || '');
+    if (c) for (const key of ['font', 'icons', 'cursor', 'panel', 'accent', 'wallpaper', 'background', 'surface', 'text', 'secondary', 'fontSize', 'panelSize', 'widgetSide', 'wallpaperPreset', 'wallpaperPhoto']) $(`custom-${key}`).value = (key === 'wallpaperPreset' ? findWallpaper(c[key])?.id : c[key]) ?? ({fontSize:10,panelSize:40,widgetSide:'right',...palettes[options.appearance]}[key] || '');
     for (const input of $('theme-widget-list').querySelectorAll('input')) input.checked = Boolean(c?.widgets?.includes(input.value));
     if(c?.widgets) for(const id of c.widgets) $('theme-widget-list').append($('theme-widget-list').querySelector(`[data-widget="${id}"]`));
     preview();
@@ -52,7 +53,7 @@ export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
   for(const [id,label] of Object.entries(widgetLabels)) {
     const row=el('div',undefined,'theme-widget-row'); row.dataset.widget=id;
     const field=el('label'); const input=el('input'); input.type='checkbox'; input.value=id; field.append(input,document.createTextNode(label));
-    row.append(field,button('↑',()=>{if(row.previousElementSibling) row.previousElementSibling.before(row);preview();}),button('↓',()=>{if(row.nextElementSibling) row.nextElementSibling.after(row);preview();})); $('theme-widget-list').append(row);
+    row.append(field,button('Πάνω',()=>{if(row.previousElementSibling) row.previousElementSibling.before(row);preview();}),button('Κάτω',()=>{if(row.nextElementSibling) row.nextElementSibling.after(row);preview();})); $('theme-widget-list').append(row);
   }
   themeBuilder=initThemeBuilder({configuration,applyOptions,setExtras,preview,notice,download});
   for (const preset of creationPresets) {

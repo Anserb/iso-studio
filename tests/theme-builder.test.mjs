@@ -6,6 +6,7 @@ import { appearanceFiles, appearancePackages } from '../desktop-appearance.mjs';
 import { makeRecipe } from '../recipe.mjs';
 import { catalog, choicesFor } from '../catalog.mjs';
 import { validateExtras } from '../studio-customization.mjs';
+import { findWallpaper } from '../wallpaper-library.mjs';
 
 test('imported themes reject shell/config injection and keep only supported fields', () => {
   const theme = themePresets[0];
@@ -44,10 +45,25 @@ test('animated wallpapers generate real Plasma plugin and reject unsupported des
   const c={...themePresets[0].customization,wallpaperPreset:'gaming-9'};
   const files=appearanceFiles('kde','windows-dark',c);
   assert.match(files['/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc'],/wallpaperplugin=org.linuxstudio.motion/);
-  assert.match(files['/usr/share/plasma/wallpapers/org.linuxstudio.motion/contents/ui/main.qml'],/SequentialAnimation/);
+  assert.match(files['/usr/share/plasma/wallpapers/org.linuxstudio.motion/contents/ui/main.qml'],/Timer/);
   assert.equal(JSON.parse(files['/usr/share/plasma/wallpapers/org.linuxstudio.motion/metadata.json']).KPackageStructure,'Plasma/Wallpaper');
   for(const [distro,desktop] of [['ubuntu','kde'],['debian','gnome'],['debian','xfce']]) assert.throws(()=>validateExtras({distro,desktop,appearance:'nord',customization:c}));
-  assert.equal(wallpapers.length,72);assert.equal(wallpapers.filter(w=>w.animated).length,24);assert.equal(photoWallpapers.length,4);
+  assert.equal(wallpapers.length,24);assert.equal(wallpapers.filter(w=>w.animated).length,6);assert.equal(photoWallpapers.length,4);
   assert.match(wallpaperSvg('gaming-9'),/animateTransform/);
   assert.doesNotMatch(wallpaperSvg('gaming-9',false),/animateTransform/);
+});
+
+test('0.10.0 wallpaper IDs still load and export as canonical IDs', () => {
+  for (const category of ['gaming','office','nature','space','abstract','ocean']) {
+    for (let n=1;n<=12;n++) {
+      const old=`${category}-${n}`;
+      const wallpaper=findWallpaper(old);
+      assert.ok(wallpaper,old);
+      assert.equal(wallpaper.animated,n>=9,old);
+      const theme=parseTheme({...themePresets[0],customization:{...themePresets[0].customization,wallpaperPreset:old}});
+      assert.equal(theme.customization.wallpaperPreset,wallpaper.id);
+      assert.equal(wallpaperSvg(old),wallpaperSvg(wallpaper.id));
+    }
+  }
+  assert.equal(findWallpaper('gaming-13'),undefined);
 });

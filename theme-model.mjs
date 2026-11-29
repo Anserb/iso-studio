@@ -26,7 +26,7 @@ export function parseTheme(value) {
   // A theme never imports commands, personal files or wallpaper paths.
   const keys = ['font', 'icons', 'cursor', 'panel', 'accent', 'background', 'surface', 'text', 'secondary', 'fontSize', 'panelSize', 'widgetSide', 'widgets', 'wallpaperPreset', 'wallpaperPhoto'];
   return { format: value.format, version: 1, name: value.name.trim(), desktop: value.desktop, appearance: value.appearance,
-    customization: Object.fromEntries(keys.filter(key => c[key] !== undefined).map(key => [key, c[key]])) };
+    customization: Object.fromEntries(keys.filter(key => c[key] !== undefined).map(key => [key, key === 'wallpaperPreset' && c[key] ? findWallpaper(c[key]).id : c[key]])) };
 }
 
 const bases = [

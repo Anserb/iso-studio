@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071512">
+  <meta name="theme-color" content="#12171b">
   <meta name="description" content="Δημιούργησε το δικό σου Linux Live ISO.">
   <title>Linux Studio — Linux Live ISO Lab</title>
   <link rel="canonical" href="https://linuxstudio.pvgaming.uk/">
@@ -14,54 +14,13 @@
     const legacyRoutes = { '#app': '/app', '#distros': '/distributions', '#lab': '/demo', '#download': '/download', '#support': '/support', '#faq': '/support#faq' };
     if (Object.hasOwn(legacyRoutes, location.hash)) location.replace(legacyRoutes[location.hash]);
   </script>
+  <script src="/appearance.js"></script>
+  <link rel="stylesheet" href="/identity.css?v=2">
 </head>
 <body>
-  <canvas id="terrain" aria-hidden="true"></canvas>
-  <header class="top wrap">
-    <a class="brand" href="/" aria-label="Linux Studio, αρχική"><img class="mark" src="/linux-studio-logo.svg" alt=""> Linux<span>Studio</span></a>
-    <nav aria-label="Κύρια πλοήγηση">
-      <a href="/" aria-current="page">Αρχική</a>
-      <a href="/app">Εφαρμογή</a>
-      <a href="/distributions">Διανομές</a>
-      <a href="/demo">Demo</a>
-      <a href="/download">Λήψεις</a>
-      <a href="/support">Υποστήριξη</a>
-    </nav>
-    <button id="motion" class="motion" type="button" aria-pressed="false">Παύση κίνησης</button>
-  </header>
-  <main class="site-main">
-    <section class="hero wrap">
-      <div class="intro">
-        <p class="eyebrow"><span class="light"></span> LINUX LIVE ISO LAB</p>
-        <h1>Το Linux,<br><em>στα μέτρα σου.</em></h1>
-        <p class="lead">Διάλεξε διανομή, kernel, desktop και εργαλεία ανάπτυξης. Σύνθεσε το δικό σου Live ISO με το Linux Studio.</p>
-        <div class="actions"><a class="primary" href="/app">Άνοιξε την εφαρμογή <span aria-hidden="true">↘</span></a><a class="secondary" href="/download">Λήψη εφαρμογής <span aria-hidden="true">↓</span></a></div>
-      </div>
-      <div class="terminal" aria-label="Ενδεικτικό recipe για Linux Studio">
-        <div class="terminal-bar"><span class="dots" aria-hidden="true">● ● ●</span><span>studio / live.recipe</span><span>YAML</span></div>
-        <div class="terminal-body">
-          <div class="prompt"><b>studio@linux</b>:~$ cat live.recipe</div>
-          <pre><code><i>1</i> distro: <strong id="hero-distro">debian-13</strong>
-<i>2</i> kernel: <strong id="hero-kernel">standard</strong>
-<i>3</i> desktop: <strong id="hero-desktop">xfce</strong>
-<i>4</i> architecture: <strong>x86_64</strong>
-<i>5</i> output: <strong>live.iso</strong></code></pre>
-          <div class="prompt"><b>studio@linux</b>:~$ <span class="cursor"></span></div>
-        </div>
-      </div>
-      <a class="scroll" href="#explore"><span aria-hidden="true">↓</span> Εξερεύνησε το Linux Studio</a>
-    </section>
-    <section class="wrap explore" id="explore" aria-labelledby="explore-title">
-      <h2 id="explore-title">Εξερεύνησε το Linux Studio</h2>
-      <div class="explore-grid reveal">
-        <a class="explore-card" href="/app"><span class="explore-icon" aria-hidden="true">▦</span><strong>Εφαρμογή</strong><span>Άνοιξε το Εργαστήριο ISO και τη Βιβλιοθήκη εφαρμογών στον browser.</span></a>
-        <a class="explore-card" href="/distributions"><span class="explore-icon" aria-hidden="true">◈</span><strong>Διανομές</strong><span>Δες τι υποστηρίζεται σε Debian, Ubuntu, Arch και Fedora.</span></a>
-        <a class="explore-card" href="/demo"><span class="explore-icon" aria-hidden="true">&gt;_</span><strong>Demo</strong><span>Συνδύασε διανομή, kernel και desktop και δες το recipe να αλλάζει.</span></a>
-        <a class="explore-card" href="/download"><span class="explore-icon" aria-hidden="true">↓</span><strong>Λήψεις</strong><span>Εγκατάστησε το Linux Studio σε Linux ή Windows.</span></a>
-        <a class="explore-card" href="/support"><span class="explore-icon" aria-hidden="true">?</span><strong>Υποστήριξη</strong><span>Βρες απαντήσεις ή στείλε μήνυμα στην υποστήριξη.</span></a>
-      </div>
-    </section>
-  </main>
-  <footer class="wrap"><span>Linux Studio</span><div><a href="/account">Λογαριασμός</a><a href="/guide">Οδηγός</a><a href="https://github.com/Anserb/iso-studio">GitHub ↗</a></div></footer>
+
+  <header class="site-header"><div class="wrap site-header-inner"><a class="site-brand" href="/" aria-label="Linux Studio, αρχική"><img src="/linux-studio-logo.svg" alt="" width="38" height="38">Linux Studio</a><button class="site-menu" type="button" aria-expanded="false" aria-controls="site-navigation">Μενού</button><nav id="site-navigation" class="site-nav" aria-label="Κύρια πλοήγηση"><a href="/" aria-current="page">Αρχική</a><a href="/features">Δυνατότητες</a><a href="/distributions">Διανομές</a><a href="/app">Δοκιμή</a><a href="/guide">Οδηγός</a><a href="/download">Λήψεις</a><a href="/support">Υποστήριξη</a></nav><details class="site-appearance"><summary>Εμφάνιση</summary><div><label>Θέμα<select id="site-theme"><option value="dark">Σκούρο</option><option value="light">Φωτεινό</option><option value="system">Του συστήματος</option></select></label><label>Χρώμα<select id="site-accent"><option value="green">Πράσινο</option><option value="blue">Μπλε</option><option value="copper">Χάλκινο</option></select></label></div></details></div></header>
+  <main class="site-main"><section class="wrap hero"><div class="hero-copy"><div><p class="eyebrow">Linux Studio / Ανοιχτός κώδικας</p><h1>Το Linux που χρειάζεσαι.<br><span>Με τις επιλογές σου.</span></h1></div><div><p class="lead">Διανομή, kernel, εφαρμογές και εμφάνιση. Προετοίμασε μια δική σου εικόνα Linux Live και κράτησε τις ρυθμίσεις για την επόμενη δημιουργία.</p><div class="actions"><a class="primary" href="/download">Λήψη εφαρμογής</a><a class="secondary" href="/app">Δοκιμή περιβάλλοντος</a></div></div></div><figure class="product-shot"><img src="/studio-preview.png" alt="Το εργαστήριο εμφάνισης του Linux Studio με ρυθμίσεις και προεπισκόπηση desktop" width="1680" height="1050" fetchpriority="high"><figcaption>Ρυθμίσεις εμφάνισης και προεπισκόπηση, πριν από τη δημιουργία του ISO.</figcaption></figure></section><div class="wrap platform-strip"><strong>Debian · Ubuntu · Arch · Fedora</strong><span>Για Linux και Windows x64</span><a href="https://github.com/Anserb/iso-studio">Πηγαίος κώδικας στο GitHub ↗</a></div><section class="wrap site-section"><p class="eyebrow">Από τη ρύθμιση στο ISO</p><h2>Ένα εργαστήριο για τη δική σου διανομή.</h2><div class="feature-row"><article><h3>Επίλεξε τη βάση</h3><p>Διάλεξε διανομή, συμβατό kernel και desktop. Οι διαθέσιμες επιλογές ακολουθούν τα εργαλεία κάθε διανομής.</p><a href="/distributions">Δες την υποστήριξη</a></article><article><h3>Διαμόρφωσε την εμφάνιση</h3><p>Χρώματα, γραμματοσειρές, γραμμή εργασιών και ταπετσαρία. Δες το αποτέλεσμα και αποθήκευσε το δικό σου θέμα.</p><a href="/app">Δοκίμασε τον editor</a></article><article><h3>Δημιούργησε και έλεγξε</h3><p>Παρακολούθησε την καταγραφή δημιουργίας, κατέβασε το ISO και δοκίμασέ το σε εικονική μηχανή πριν από την εγκατάσταση.</p><a href="/guide">Διάβασε τον οδηγό</a></article></div><p class="requirement-note">Η δημιουργία ISO εκτελείται σε συμβατό Linux. Στα Windows χρησιμοποιείται κατάλληλο περιβάλλον WSL· το Fedora χρειάζεται αποκλειστική εικονική μηχανή.</p></section><section class="wrap site-section"><div class="download-callout"><div><h2>Κράτησε το εργαστήριο στον υπολογιστή σου.</h2><p>Εγκαταστάτες για Windows, Debian/Ubuntu, Fedora και άλλες διανομές.</p></div><a class="primary" href="/download">Επιλογή εγκαταστάτη</a></div></section></main>
+  <footer class="wrap site-footer"><span>Linux Studio · Λογισμικό ανοιχτού κώδικα</span><div><a href="/account">Λογαριασμός</a><a href="/support">Επικοινωνία</a><a href="https://github.com/Anserb/iso-studio">GitHub</a></div></footer>
 </body>
 </html>
