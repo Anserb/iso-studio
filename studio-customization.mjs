@@ -1,3 +1,5 @@
+import { panelPackages } from './panels-model.mjs';
+import { findUpstreamTheme } from './upstream-themes.mjs';
 import { findWallpaper } from './wallpaper-library.mjs';
 import { validateThemeSettings } from './theme-model.mjs';
 const fonts = ['Sans', 'DejaVu Sans', 'DejaVu Serif', 'DejaVu Sans Mono'];
@@ -22,6 +24,9 @@ export function validateExtras(options) {
   const c = options.customization;
   if (c !== undefined) {
     validateThemeSettings(c);
+    if(c.panels?.length && !['kde','xfce','gnome'].includes(options.desktop))throw Error('Ο συνθέτης πολλών μπαρών χρειάζεται γραφικό περιβάλλον.');
+    if(c.panels)panelPackages(options.distro,options.desktop,c);
+    if(c.upstreamTheme && findUpstreamTheme(c.upstreamTheme).desktop !== options.desktop) throw Error('Το έτοιμο θέμα χρειάζεται το συμβατό desktop.');
     if(findWallpaper(c.wallpaperPreset)?.animated && (options.desktop !== 'kde' || options.distro === 'ubuntu')) throw Error('Η animated συλλογή χρειάζεται KDE Plasma 6 (Debian ή Fedora).');
     if (!c || typeof c !== 'object' || Array.isArray(c)
       || !fonts.includes(c.font) || !icons.includes(c.icons) || !cursors.includes(c.cursor) || !panels.includes(c.panel)

@@ -51,6 +51,7 @@ export function createStudioStore(directory) {
     saveThemes(themes, revision) {
       if (!Array.isArray(themes) || themes.length > 80 || !Number.isSafeInteger(revision) || revision < 0) throw new Error('Μη έγκυρη βιβλιοθήκη θεμάτων.');
       const checked=themes.map(parseTheme);
+      if(Buffer.byteLength(JSON.stringify(checked))>8*1024**2-1024)throw Error('Η βιβλιοθήκη θεμάτων ξεπερνά τα 8 MB. Εξήγαγε μερικά θέματα ή χρησιμοποίησε μικρότερα εικονίδια.');
       return change(data=>{
         if ((data.themeRevision || 0) !== revision) { const error=new Error('Η βιβλιοθήκη άλλαξε σε άλλο παράθυρο. Φόρτωσέ την ξανά πριν αποθηκεύσεις.'); error.code='THEME_CONFLICT'; throw error; }
         data.themes=checked; data.themeRevision=revision+1;

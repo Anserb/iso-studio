@@ -1,3 +1,4 @@
+import { readPanels } from './panels-model.mjs';
 import { findWallpaper } from './wallpaper-library.mjs';
 import { palettes } from './desktop-appearance.mjs';
 import { creationPresets } from './studio-customization.mjs';
@@ -6,7 +7,7 @@ import { createDesktopPreview } from './desktop-preview.mjs';
 
 export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
   const $ = id => document.getElementById(id);
-  let themeBuilder;
+  let themeBuilder, upstreamTheme = '';
   let files = [], busy = false, otherBusy = false, selectedIso;
   const el = (tag, text, className) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; return node; };
   const button = (text, action, className = 'secondary') => { const node = el('button', text, className); node.type = 'button'; node.addEventListener('click', () => void attempt(action)); return node; };
@@ -32,10 +33,10 @@ export function initStudio({ getOptions, applyOptions, onBusy, checkUpdates }) {
     $('custom-wallpaper').value = files.some(file => file.name === value) ? value : '';
   }
   const extras = () => ({ files, ...($('custom-enabled').checked && document.querySelector('[name="desktop"]:checked')?.value !== 'standard' && document.querySelector('[name="appearance"]:checked')?.value !== 'default'
-    ? { customization: { font: $('custom-font').value, icons: $('custom-icons').value, cursor: $('custom-cursor').value, panel: $('custom-panel').value, accent: $('custom-accent').value, wallpaper: $('custom-wallpaper').value, ...Object.fromEntries(['background','surface','text','secondary','widgetSide','wallpaperPreset','wallpaperPhoto'].map(key => [key, $(`custom-${key}`).value])), fontSize: Number($('custom-fontSize').value), panelSize: Number($('custom-panelSize').value), widgets: [...$('theme-widget-list').querySelectorAll('input:checked')].map(input => input.value) } } : {}) });
+    ? { customization: { upstreamTheme, ...(['kde','xfce','gnome'].includes(getOptions().desktop)?{panels:JSON.parse($('custom-panels').value)}:{}), panelOpacity:$('custom-panelOpacity').value,windowButtons:$('custom-windowButtons').value,blur:$('custom-blur').value==='true', taskbar: JSON.parse($('custom-taskbar').value), menuStyle: $('custom-menuStyle').value, font: $('custom-font').value, icons: $('custom-icons').value, cursor: $('custom-cursor').value, panel: $('custom-panel').value, accent: $('custom-accent').value, wallpaper: $('custom-wallpaper').value, ...Object.fromEntries(['background','surface','text','secondary','widgetSide','wallpaperPreset','wallpaperPhoto'].map(key => [key, $(`custom-${key}`).value])), fontSize: Number($('custom-fontSize').value), panelSize: Number($('custom-panelSize').value), widgets: [...$('theme-widget-list').querySelectorAll('input:checked')].map(input => input.value) } } : {}) });
   function setExtras(options) {
     files = options.files || []; fileList();
-    const c = options.customization;
+    const c = options.customization; $('custom-panels').value=JSON.stringify(readPanels(c));for(const [key,fallback] of Object.entries({panelOpacity:'adaptive',windowButtons:'right',blur:true}))$('custom-'+key).value=String(c?.[key]??fallback); $('custom-taskbar').value=JSON.stringify(c?.taskbar || ['launcher','tasks','spacer','tray','clock','desktop']);$('custom-menuStyle').value=c?.menuStyle || 'kickoff'; upstreamTheme = c?.upstreamTheme || '';
     $('custom-enabled').checked = Boolean(c);
     if (c) for (const key of ['font', 'icons', 'cursor', 'panel', 'accent', 'wallpaper', 'background', 'surface', 'text', 'secondary', 'fontSize', 'panelSize', 'widgetSide', 'wallpaperPreset', 'wallpaperPhoto']) $(`custom-${key}`).value = (key === 'wallpaperPreset' ? findWallpaper(c[key])?.id : c[key]) ?? ({fontSize:10,panelSize:40,widgetSide:'right',...palettes[options.appearance]}[key] || '');
     for (const input of $('theme-widget-list').querySelectorAll('input')) input.checked = Boolean(c?.widgets?.includes(input.value));

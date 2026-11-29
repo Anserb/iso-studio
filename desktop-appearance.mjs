@@ -1,3 +1,6 @@
+import { panelPackages } from './panels-model.mjs';
+import { composeTaskbar } from './taskbar-model.mjs';
+import { findUpstreamTheme } from './upstream-themes.mjs';
 import { wallpaperFiles, findWallpaper } from './wallpaper-library.mjs';
 import { widgetFiles } from './desktop-widgets.mjs';
 // These defaults are written into the image before its first user account is created.
@@ -17,7 +20,7 @@ export const palettes = {
 
 export function appearancePackages(distro, desktop, appearance, customization) {
   if (appearance === 'default') return [];
-  if (customization) return [...new Set([...appearancePackages(distro, desktop, appearance),
+  if (customization) return [...new Set([...appearancePackages(distro, desktop, appearance), ...panelPackages(distro,desktop,customization),
     ...(customization.widgets?.length ? ['conky', 'python3'] : []),
     ...(customization.icons !== 'auto' ? ['papirus-icon-theme'] : []),
     distro === 'arch' ? 'ttf-dejavu' : distro === 'fedora' ? 'dejavu-sans-fonts' : 'fonts-dejavu-core',
@@ -261,6 +264,7 @@ function gtkStyle(palette) {
 window, .background { background-color: ${palette.background}; color: ${palette.text}; }
 headerbar, .titlebar, .xfce4-panel { background-color: ${palette.surface}; color: ${palette.text}; }
 button { background-image: none; background-color: ${palette.surface}; color: ${palette.text}; }
+treeview, iconview, textview, textview text, .view, entry { background-color: ${palette.surface}; color: ${palette.text}; }
 button:checked, selection, row:selected { background-color: ${palette.accent}; color: ${palette.background}; }
 `;
 }
@@ -312,6 +316,23 @@ touch "$state/appearance-applied"
       const path='/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc';
       files[path]=files[path].replace(/wallpaperplugin=org.kde.(?:color|image)/, 'wallpaperplugin=org.linuxstudio.motion');
     } }
+  if(desktop==='kde' && !customization?.upstreamTheme){const scheme=colorScheme(palette,appearance);files['/etc/skel/.config/kdeglobals']+='\n'+scheme.slice(scheme.indexOf('[Colors:'));}
+  const upstream = findUpstreamTheme(customization?.upstreamTheme);
+  if (upstream) {
+    if(upstream.desktop !== desktop) throw Error('Ασύμβατο έτοιμο θέμα.');
+    // Keep the original upstream styling. Our palette must never overwrite it.
+    delete files['/etc/skel/.config/gtk-3.0/gtk.css'];
+    delete files['/etc/skel/.config/gtk-4.0/gtk.css'];
+    if(desktop === 'xfce') {
+      for(const path of Object.keys(files).filter(p=>p.endsWith('/xsettings.xml') || p.endsWith('/xfwm4.xml'))) files[path]=files[path].replace(/value="Arc(?:-Dark)?"/g, 'value="'+upstream.theme+'"');
+    } else {
+      files['/etc/skel/.config/kdeglobals']=files['/etc/skel/.config/kdeglobals'].replace('ColorScheme=LinuxStudio-'+appearance,'ColorScheme='+upstream.scheme);
+      delete files['/usr/share/color-schemes/LinuxStudio-'+appearance+'.colors'];
+      files['/usr/local/share/linux-studio/initial-colors.sh']=files['/usr/local/share/linux-studio/initial-colors.sh'].replace('LinuxStudio-'+appearance,upstream.scheme);
+      files['/etc/skel/.config/kwinrc']='[org.kde.kdecoration2]\nlibrary=org.kde.kwin.aurorae\ntheme=__aurorae__svg__'+upstream.theme+'\n';
+    }
+  }
+  composeTaskbar(files,desktop,customization);
   return files;
 }
 
@@ -345,8 +366,8 @@ function customize(files, desktop, dark, c) {
   if (desktop === 'gnome') {
     const schema = '/usr/share/glib-2.0/schemas/90_linux-studio.gschema.override';
     const script = '/usr/local/share/linux-studio/initial-gnome.sh';
-    files[schema] = files[schema].replace('[org.gnome.desktop.interface]\n', `[org.gnome.desktop.interface]\nfont-name='${c.font} 10'\n${c.cursor !== 'auto' ? `cursor-theme='${c.cursor}'\n` : ''}`);
-    let extra = `gsettings set org.gnome.desktop.interface font-name '${c.font} 10'\n`;
+    files[schema] = files[schema].replace('[org.gnome.desktop.interface]\n', `[org.gnome.desktop.interface]\nfont-name='${c.font} ${c.fontSize || 10}'\n${c.cursor !== 'auto' ? `cursor-theme='${c.cursor}'\n` : ''}`);
+    let extra = `gsettings set org.gnome.desktop.interface font-name '${c.font} ${c.fontSize || 10}'\n`;
     if (c.cursor !== 'auto') extra += `gsettings set org.gnome.desktop.interface cursor-theme '${c.cursor}'\n`;
     if (icon) {
       files[schema] = files[schema].replace(/icon-theme='Papirus(?:-Dark|-Light)?'/, `icon-theme='${icon}'`);

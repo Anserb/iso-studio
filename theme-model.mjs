@@ -1,9 +1,14 @@
+import { cleanPanels } from './panels-model.mjs';
+import { validateTaskbar } from './taskbar-model.mjs';
+import { findUpstreamTheme } from './upstream-themes.mjs';
 import { findWallpaper, photoWallpapers } from './wallpaper-library.mjs';
 import { palettes } from './desktop-appearance.mjs';
 
 export const widgetTypes = ['clock', 'cpu', 'memory', 'disk', 'network', 'benchmark'];
 export function validateThemeSettings(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) throw Error('Μη έγκυρο θέμα.');
+  if (c.upstreamTheme !== undefined && c.upstreamTheme !== '' && !findUpstreamTheme(c.upstreamTheme)) throw Error('Άγνωστο έτοιμο θέμα.');
+  validateTaskbar(c);
   for (const key of ['background', 'surface', 'text', 'secondary']) {
     if (c[key] !== undefined && !/^#[a-f\d]{6}$/i.test(c[key])) throw Error('Χρησιμοποίησε έγκυρα χρώματα HEX.');
   }
@@ -23,10 +28,11 @@ export function parseTheme(value) {
   if (!['Sans', 'DejaVu Sans', 'DejaVu Serif', 'DejaVu Sans Mono'].includes(c.font)
     || !['auto', 'Papirus', 'Papirus-Dark', 'Papirus-Light'].includes(c.icons) || !['auto', 'Adwaita'].includes(c.cursor)
     || !['bottom', 'top', 'dock'].includes(c.panel) || !/^#[a-f\d]{6}$/i.test(c.accent)) throw Error('Μη έγκυρες επιλογές θέματος.');
+  if (c.upstreamTheme && findUpstreamTheme(c.upstreamTheme).desktop !== value.desktop) throw Error('Το έτοιμο θέμα χρειάζεται συμβατό desktop.');
   // A theme never imports commands, personal files or wallpaper paths.
-  const keys = ['font', 'icons', 'cursor', 'panel', 'accent', 'background', 'surface', 'text', 'secondary', 'fontSize', 'panelSize', 'widgetSide', 'widgets', 'wallpaperPreset', 'wallpaperPhoto'];
+  const keys = ['panels','panelOpacity','windowButtons','blur','taskbar','menuStyle','upstreamTheme', 'font', 'icons', 'cursor', 'panel', 'accent', 'background', 'surface', 'text', 'secondary', 'fontSize', 'panelSize', 'widgetSide', 'widgets', 'wallpaperPreset', 'wallpaperPhoto'];
   return { format: value.format, version: 1, name: value.name.trim(), desktop: value.desktop, appearance: value.appearance,
-    customization: Object.fromEntries(keys.filter(key => c[key] !== undefined).map(key => [key, key === 'wallpaperPreset' && c[key] ? findWallpaper(c[key]).id : c[key]])) };
+    customization: Object.fromEntries(keys.filter(key => c[key] !== undefined).map(key => [key, key === 'panels' ? cleanPanels(c[key]) : key === 'wallpaperPreset' && c[key] ? findWallpaper(c[key]).id : c[key]])) };
 }
 
 const bases = [

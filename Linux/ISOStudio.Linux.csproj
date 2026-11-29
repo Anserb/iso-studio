@@ -5,14 +5,14 @@
 	<Nullable>enable</Nullable>
 	<ImplicitUsings>enable</ImplicitUsings>
 	<AssemblyName>ISOStudio</AssemblyName>
-	<Version>0.10.1</Version>
+	<Version>0.11.0</Version>
 	<RootNamespace>ISOStudio.Linux</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
     <Content Include="../assets/wallpapers/*.png" Link="app/assets/wallpapers/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../desktop-preview.css" Link="app/desktop-preview.css" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../assets/fonts/*" Link="app/assets/fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="../*.mjs;../index.html;../style.css"
+    <Content Include="../*.mjs;../index.html;../style.css;../THIRD-PARTY-THEMES.md"
              Link="app/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />

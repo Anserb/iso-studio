@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ISOStudio</AssemblyName>
     <Product>Linux Studio</Product>
-    <Version>0.10.1</Version>
+    <Version>0.11.0</Version>
     <ApplicationIcon>../assets/linux-studio.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
@@ -18,7 +18,7 @@
     <Content Include="../assets/fonts/*" Link="app/assets/fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../assets/*.svg" Link="app/assets/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
-    <Content Include="../*.mjs;../index.html;../style.css"
+    <Content Include="../*.mjs;../index.html;../style.css;../THIRD-PARTY-THEMES.md"
              Link="app/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />

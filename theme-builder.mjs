@@ -1,4 +1,8 @@
+import { desktopDesigns,designPanels } from './panels-model.mjs';
+import { initPanelDesigner } from './panel-designer.mjs';
 import { wallpapers, wallpaperSvg, findWallpaper, photoWallpapers } from './wallpaper-library.mjs';
+import { taskbarParts, defaultTaskbar } from './taskbar-model.mjs';
+import { upstreamThemes } from './upstream-themes.mjs';
 import { catalog } from './catalog.mjs';
 import { palettes } from './desktop-appearance.mjs';
 import { parseTheme, themePresets } from './theme-model.mjs';
@@ -18,6 +22,26 @@ export function initThemeBuilder({ configuration, applyOptions, setExtras, previ
   previewArea.append(previewTitle, scene, previewHelp);
   controls.append(...lab.childNodes);
   workspace.append(controls, previewArea); lab.append(workspace);
+  const composition=node('section',null,'taskbar-composer');
+  const taskbar=node('input');taskbar.type='hidden';taskbar.id='custom-taskbar';taskbar.value=JSON.stringify(defaultTaskbar);
+  const menu=node('select');menu.id='custom-menuStyle';for(const [id,label] of [['kickoff','Κανονικό μενού'],['kicker','Κλασικές κατηγορίες'],['kickerdash','Πλήρης οθόνη']])menu.append(new Option(label,id));
+  const menuLabel=node('label','Μενού εφαρμογών · KDE');menuLabel.append(menu);
+  const parts=node('div',null,'taskbar-composition');const add=node('div',null,'studio-actions');
+  const change=next=>{taskbar.value=JSON.stringify(next);taskbar.dispatchEvent(new Event('input',{bubbles:true}));draw();preview();};
+  function draw(){const current=JSON.parse(taskbar.value);parts.replaceChildren(...current.map((id,i)=>{const row=node('div',null,'theme-widget-row');row.append(node('strong',taskbarParts[id]),action('←',()=>{if(i>0){const next=[...current];[next[i-1],next[i]]=[next[i],next[i-1]];change(next);}}),action('→',()=>{if(i<current.length-1){const next=[...current];[next[i+1],next[i]]=[next[i],next[i+1]];change(next);}}),action('Αφαίρεση',()=>change(current.filter(x=>x!==id))));return row;}));for(const b of add.children)b.disabled=current.includes(b.dataset.part);}
+  for(const [id,label] of Object.entries(taskbarParts)){const b=action('+ '+label,()=>change([...JSON.parse(taskbar.value),id]));b.dataset.part=id;add.append(b);}
+  composition.append(node('h3','Σύνθεσε τη δική σου taskbar'),node('p','Πρόσθεσε στοιχεία, άλλαξε τη σειρά τους και αφαίρεσε όσα δεν θέλεις. Η σύνθεση εφαρμόζεται στο ISO για KDE και Xfce. Τα διαφορετικά μενού διατίθενται στο KDE.','studio-help'),taskbar,parts,add,menuLabel,action('Άδεια taskbar',()=>change([])));
+  const advanced=node('div',null,'field-grid');
+  for(const [id,title,options] of [['panelOpacity','Taskbar · διαφάνεια',[['adaptive','Προσαρμοστική'],['opaque','Συμπαγής'],['translucent','Διάφανη']]],['windowButtons','Κουμπιά παραθύρων',[['right','Δεξιά'],['left','Αριστερά']]],['blur','Θόλωση φόντου · KDE',[['true','Ενεργή'],['false','Ανενεργή']]]]){const label=node('label',title);const select=node('select');select.id='custom-'+id;for(const [value,text] of options)select.append(new Option(text,value));label.append(select);advanced.append(label);}
+  composition.append(advanced);composition.hidden=true;$('custom-controls').append(composition);
+  const panelDesigner=initPanelDesigner({configuration,preview,notice});
+  const newTheme=action('Νέο θέμα από το μηδέν',async()=>{const desktop=supported('kde')?'kde':'xfce';const base=themePresets.find(t=>t.desktop===desktop);await apply({...base,name:'Το δικό μου desktop',customization:{...base.customization,taskbar:[],panels:[],menuStyle:'kickoff'}},{clearWallpaper:true});});
+  const designs=node('section',null,'desktop-designs');designs.append(node('h3','Μια διάταξη για να ξεκινήσεις. Ή λευκός καμβάς.'));
+  const designGrid=node('div',null,'desktop-design-grid');
+  for(const design of desktopDesigns){const b=action('',async()=>{const desktop=supported('kde')?'kde':'xfce';const base=themePresets.find(t=>t.desktop===desktop);await apply({...base,name:design.name,appearance:design.appearance,customization:{...base.customization,...palettes[design.appearance],wallpaperPhoto:design.photo,panels:designPanels(design),upstreamTheme:''}});});b.className='desktop-design';b.dataset.design=design.id;
+   const image=node('img');image.src=photoWallpapers.find(photo=>photo.id===design.photo).url;image.alt='';image.loading='lazy';
+   const caption=node('span');caption.append(node('strong',design.name),node('small',design.detail));b.append(image,caption);designGrid.append(b);}
+  designs.append(designGrid,newTheme);$('theme-editor').prepend(designs);
   let saved = [], applySequence = 0, baseKey = '', wallpaperKey = '', legacyClean = true;
   try {
     const stored = JSON.parse(localStorage.getItem('linux-studio-themes-v1') || '[]');
@@ -53,12 +77,12 @@ export function initThemeBuilder({ configuration, applyOptions, setExtras, previ
   $('theme-save').disabled=true;$('theme-import').disabled=true;
   $('saved-themes').before(action('Ανανέωση βιβλιοθήκης',async()=>{await libraryReady;const result=await libraryApi();saved=result.themes.map(parseTheme);revision=result.revision;libraryAvailable=true;$('theme-save').disabled=false;$('theme-import').disabled=false;renderSaved();notice('Η βιβλιοθήκη ανανεώθηκε.');}));
   function supported(desktop) { const distro = catalog.distros.find(d => d.id === configuration().distro); return !distro.desktops || distro.desktops.includes(desktop); }
-  async function apply(theme) {
+  async function apply(theme,{clearWallpaper=false}={}) {
     const sequence = ++applySequence;
     const current = configuration();
     if(findWallpaper(theme.customization.wallpaperPreset)?.animated && (theme.desktop !== 'kde' || current.distro === 'ubuntu')) throw Error('Αυτό το animated θέμα χρειάζεται KDE Plasma 6 σε Debian ή Fedora.');
     if (!supported(theme.desktop)) throw Error('Το desktop αυτού του θέματος δεν υποστηρίζεται στην επιλεγμένη διανομή. Διάλεξε άλλη βάση ή διανομή.');
-    let wallpaper = current.customization?.wallpaper || ''; let files=current.files;
+    let wallpaper = clearWallpaper?'':current.customization?.wallpaper || ''; let files=current.files;
     const photo=photoWallpapers.find(w=>w.id===theme.customization.wallpaperPhoto);
     if(photo){
       const response=await fetch(photo.url, { signal: AbortSignal.timeout(15000) }); if(!response.ok)throw Error('Η εικόνα δεν είναι διαθέσιμη στο εγκατεστημένο πακέτο.');
@@ -86,9 +110,10 @@ export function initThemeBuilder({ configuration, applyOptions, setExtras, previ
     saved.forEach((theme, index) => {
       const row = node('article', null, 'studio-card'); row.append(node('h3', theme.name), node('p', `${theme.desktop} · ${theme.appearance}`, 'studio-help'));
       const actions = node('div', null, 'studio-actions');
-      actions.append(action('Επεξεργασία', () => apply(theme)), action('Εξαγωγή', () => download('linux-studio-theme.json', theme)), action('Διαγραφή', () => persist(saved.filter((_, i) => i !== index)))); row.append(actions); $('saved-themes').append(row);
+      actions.append(action('Φόρτωση θέματος', () => apply(theme)), action('Εξαγωγή', () => download('linux-studio-theme.json', theme)), action('Διαγραφή', () => persist(saved.filter((_, i) => i !== index)))); row.append(actions); $('saved-themes').append(row);
     });
   }
+  const upstreamCards=node('div');
   const swatchSheet = new CSSStyleSheet();
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, swatchSheet];
   swatchSheet.replaceSync(themePresets.map((theme, i) => `.theme-base-${i}{--base-bg:${palettes[theme.appearance].background};--base-accent:${palettes[theme.appearance].accent};--base-surface:${palettes[theme.appearance].surface}}`).join(''));
@@ -122,7 +147,12 @@ export function initThemeBuilder({ configuration, applyOptions, setExtras, previ
   }
   $('wallpaper-category').addEventListener('change',renderWallpapers);$('wallpaper-motion').addEventListener('change',renderWallpapers);
   function sync() {
-    const c = configuration(); $('theme-desktop').value = c.desktop; $('theme-palette').value = c.appearance;
+    const c = configuration();panelDesigner.sync();composition.hidden=true;menu.disabled=c.desktop!=='kde';for(const id of ['panelOpacity','windowButtons','blur'])$('custom-'+id).disabled=id==='blur'&&c.desktop==='xfce';$('custom-blur').closest('label').title=c.desktop==='xfce'?'Το Xfwm υποστηρίζει διαφάνεια, χωρίς εγγενές blur.':'';
+    const real=upstreamThemes.find(t=>t.id===c.customization?.upstreamTheme);
+    previewTitle.textContent=real ? real.name+' · Ενδεικτική διάταξη' : 'Προεπισκόπηση desktop';
+    for(const key of ['accent','background','surface','text','secondary']) $('custom-'+key).disabled=Boolean(real);
+    for(const card of upstreamCards.children) {const entry=upstreamThemes.find(t=>t.id===card.dataset.upstreamTheme);const b=card.querySelector('button');b.disabled=!supported(entry.desktop);b.textContent=real?.id===entry.id?'Επιλεγμένο για το ISO':'Χρήση στο ISO';card.toggleAttribute('data-selected',real?.id===entry.id);}
+    $('theme-desktop').value = c.desktop; $('theme-palette').value = c.appearance;
     for (const opt of $('theme-desktop').options) opt.disabled = !supported(opt.value);
     const base = palettes[c.appearance];
     for (const key of ['background', 'surface', 'text', 'secondary']) if (base && !c.customization) $(`custom-${key}`).value = base[key];
@@ -130,7 +160,7 @@ export function initThemeBuilder({ configuration, applyOptions, setExtras, previ
     const desktop=catalog.desktops.find(d=>d.id===c.desktop)?.name || c.desktop;
     $('theme-active').textContent = `${distro} · ${desktop} · Ρυθμίσεις για το επόμενο ISO`;
     const nextBaseKey=JSON.stringify([c.distro]);
-    if(nextBaseKey!==baseKey){baseKey=nextBaseKey;renderBases();}
+    if(nextBaseKey!==baseKey){baseKey=nextBaseKey;/* Removed old preset gallery. */}
     const nextWallpaperKey=JSON.stringify([c.distro,c.desktop,c.customization?.wallpaperPreset,c.customization?.wallpaperPhoto]);
     if(nextWallpaperKey!==wallpaperKey){wallpaperKey=nextWallpaperKey;renderWallpapers();}
   }
@@ -140,6 +170,7 @@ export function initThemeBuilder({ configuration, applyOptions, setExtras, previ
     const c = configuration(); const appearance = $('theme-palette').value || 'windows-light';
     applyOptions({ ...c, desktop: $('theme-desktop').value || 'xfce', appearance });
     setExtras({ files: c.files, customization: { font: 'Sans', icons: 'auto', cursor: 'auto', panel: 'bottom', accent: palettes[appearance].accent, ...c.customization,
+      upstreamTheme:'',
       ...(id === 'theme-palette' ? { ...palettes[appearance] } : {}),
       ...($('theme-desktop').value !== 'kde' && findWallpaper(c.customization?.wallpaperPreset)?.animated ? {wallpaperPreset:''} : {}) } }); preview();
   });

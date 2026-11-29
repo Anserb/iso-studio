@@ -65,6 +65,16 @@ const assets = new Map([
   ['/assets/wallpapers/nature-alpine.png', ['assets/wallpapers/nature-alpine.png', 'image/png']],
   ['/assets/wallpapers/space-orbit.png', ['assets/wallpapers/space-orbit.png', 'image/png']],
   ['/wallpaper-library.mjs', ['wallpaper-library.mjs', 'text/javascript; charset=utf-8']],
+  ['/assets/wallpapers/upstream-fluent-light.png', ['assets/wallpapers/upstream-fluent-light.png', 'image/png']],
+  ['/assets/wallpapers/upstream-fluent-dark.png', ['assets/wallpapers/upstream-fluent-dark.png', 'image/png']],
+  ['/assets/wallpapers/upstream-win10-light.png', ['assets/wallpapers/upstream-win10-light.png', 'image/png']],
+  ['/assets/wallpapers/upstream-win10-dark.png', ['assets/wallpapers/upstream-win10-dark.png', 'image/png']],
+  ['/gnome-panels.mjs', ['gnome-panels.mjs', 'text/javascript; charset=utf-8']],
+  ['/panels-model.mjs', ['panels-model.mjs', 'text/javascript; charset=utf-8']],
+  ['/panel-designer.mjs', ['panel-designer.mjs', 'text/javascript; charset=utf-8']],
+  ['/panel-preview.mjs', ['panel-preview.mjs', 'text/javascript; charset=utf-8']],
+  ['/taskbar-model.mjs', ['taskbar-model.mjs', 'text/javascript; charset=utf-8']],
+  ['/upstream-themes.mjs', ['upstream-themes.mjs', 'text/javascript; charset=utf-8']],
   ['/theme-builder.mjs', ['theme-builder.mjs', 'text/javascript; charset=utf-8']],
   ['/theme-model.mjs', ['theme-model.mjs', 'text/javascript; charset=utf-8']],
   ['/studio-ui.mjs', ['studio-ui.mjs', 'text/javascript; charset=utf-8']],
@@ -378,7 +388,7 @@ const server = createServer(async (request, response) => {
     if (request.method === 'GET' && path === '/api/themes') return json(response, 200, await store.themes());
     if (request.method === 'POST' && path === '/api/themes') {
       try {
-        const input=await readJson(request,256*1024);
+        const input=await readJson(request,8*1024**2);
         return json(response,200,await store.saveThemes(input.themes,input.revision));
       } catch(error) { return json(response,error.code==='THEME_CONFLICT'?409:400,{error:error.message}); }
     }

@@ -17,7 +17,7 @@ tree=$stage/tree
 payload=$tree/opt/linux-studio
 mkdir -p "$payload/app/Linux" "$payload/app/assets" "$payload/runtime" "$tree/usr/share/applications" "$tree/usr/share/icons/hicolor/scalable/apps" "$root/release"
 find "$root" -maxdepth 1 -type f -name '*.mjs' -exec cp -- {} "$payload/app/" \;
-cp -- "$root/index.html" "$root/style.css" "$root/README.md" "$root/LICENSE" "$payload/app/"
+cp -- "$root/index.html" "$root/style.css" "$root/README.md" "$root/LICENSE" "$root/THIRD-PARTY-THEMES.md" "$payload/app/"
 cp -- "$root/desktop-preview.css" "$payload/app/"
 mkdir -p "$payload/app/assets/fonts"
 cp -- "$root/assets/fonts/"* "$payload/app/assets/fonts/"

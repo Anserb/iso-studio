@@ -1,6 +1,7 @@
 import { catalog, choicesFor, isoFilename } from './catalog.mjs';
 import { buildArch, buildFedora, buildUbuntu } from './other-builders.mjs';
-import { appearancePackages, appearanceSetup } from './desktop-appearance.mjs';
+import { appearancePackages } from './desktop-appearance.mjs';
+import { appearanceSetup } from './upstream-install.mjs';
 import { validateExtras, personalFilesSetup } from './studio-customization.mjs';
 
 const select = (items, id) => items.find(item => item.id === id);

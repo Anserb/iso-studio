@@ -1,4 +1,4 @@
-import { appearanceSetup } from './desktop-appearance.mjs';
+import { appearanceSetup } from './upstream-install.mjs';
 import { personalFilesSetup } from './studio-customization.mjs';
 
 const ubuntuDesktops = {

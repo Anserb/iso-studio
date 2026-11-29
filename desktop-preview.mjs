@@ -1,3 +1,5 @@
+import { createPanelPreview } from './panel-preview.mjs';
+import { defaultTaskbar } from './taskbar-model.mjs';
 import { wallpaperSvg } from './wallpaper-library.mjs';
 import { palettes } from './desktop-appearance.mjs';
 import { catalog } from './catalog.mjs';
@@ -38,6 +40,10 @@ export function createDesktopPreview({ getConfiguration }) {
   for (const button of canvas.querySelectorAll('[data-preview-close], [data-preview-minimize]')) button.addEventListener('click', () => { $(`[data-preview-window="${button.dataset.previewClose || button.dataset.previewMinimize}"]`).hidden = true; });
   for (const button of canvas.querySelectorAll('[data-preview-maximize]')) button.addEventListener('click', () => $(`[data-preview-window="${button.dataset.previewMaximize}"]`).classList.toggle('is-maximized'));
   for (const window of canvas.querySelectorAll('[data-preview-window]')) window.addEventListener('pointerdown', () => { z[window.dataset.previewWindow] = ++topWindow; styles(); });
+  const panel=$('.preview-panel');
+  const desktopButton=document.createElement('button');desktopButton.type='button';desktopButton.textContent='▯';desktopButton.title='Εμφάνιση desktop';desktopButton.addEventListener('click',()=>{for(const w of canvas.querySelectorAll('.preview-native-window'))w.hidden=true;});panel.append(desktopButton);
+  const panelElements={launcher:$('#preview-launcher'),tasks:$('.preview-running-apps'),spacer:$('.preview-panel-spacer'),tray:$('.preview-tray'),clock:$('.preview-panel time'),desktop:desktopButton};
+  const multiPanelPreview=createPanelPreview({canvas,icon,open});
   $('#preview-launcher').addEventListener('click', () => { const menu = $('#preview-start-menu'); menu.hidden = !menu.hidden; $('#preview-launcher').setAttribute('aria-expanded', String(!menu.hidden)); });
   for (const item of canvas.querySelectorAll('.preview-file-grid button')) item.addEventListener('click', () => { for (const other of canvas.querySelectorAll('.preview-file-grid button')) other.classList.toggle('is-selected', other === item); });
   for (const item of canvas.querySelectorAll('[data-preview-folder]')) item.addEventListener('click', () => { $('#preview-files-title').textContent = item.dataset.previewFolder; $('.preview-address').textContent = item.dataset.previewFolder; for (const other of canvas.querySelectorAll('[data-preview-folder]')) other.classList.toggle('is-selected', other === item); });
@@ -52,6 +58,14 @@ export function createDesktopPreview({ getConfiguration }) {
       const config = getConfiguration(), custom = config.customization;
       const basePalette = palettes[config.appearance] || palettes['windows-light'];
       const palette = { ...basePalette, ...Object.fromEntries(['background','surface','text','secondary'].filter(key=>custom?.[key]).map(key=>[key,custom[key]])) };
+      const composition=custom?.taskbar || defaultTaskbar;
+      panel.hidden=custom?.panels!==undefined || composition.length===0;
+      multiPanelPreview.render(custom?.panels,config);
+      for(const [id,part] of Object.entries(panelElements)) part.hidden=!composition.includes(id);
+      for(const id of composition)panel.append(panelElements[id]);
+      canvas.dataset.panelOpacity=custom?.panelOpacity||'adaptive';canvas.dataset.windowButtons=custom?.windowButtons||'right';canvas.dataset.blur=String(custom?.blur??true);
+      canvas.dataset.menuStyle=custom?.menuStyle || 'kickoff';
+      if(!composition.includes('launcher'))$('#preview-start-menu').hidden=true;
       canvas.hidden = config.desktop === 'standard';
       canvas.dataset.desktop = config.desktop; canvas.dataset.appearance = config.appearance;
       canvas.dataset.panel = custom?.panel || 'bottom';
